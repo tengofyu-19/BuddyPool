@@ -1,0 +1,22 @@
+# BuddyPool Configuration Template
+server:
+  host: "127.0.0.1"       # Default listen address (localhost only for security)
+  port: 8800              # Port for both Web Dashboard and API Gateway
+
+data_dir: "data"          # Directory for SQLite database (buddypool.db) and lock file
+log_level: "info"         # Log level: debug, info, warn, error
+timezone: "Asia/Shanghai" # Business date timezone for check-in deduplication
+
+# Optional Admin master token / password hash.
+# Leave empty for initial local management without password.
+admin_password_hash: ""
+
+# Automated daily check-in settings
+checkin:
+  enabled: true
+  cron_expr: "0 8 * * *"  # Daily at 08:00 AM Asia/Shanghai
+
+# Upstream announcements & version update monitor settings
+monitor:
+  enabled: true
+  interval_secs: 300      # Check every 5 minutes

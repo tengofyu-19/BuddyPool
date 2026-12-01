@@ -1,0 +1,40 @@
+# Binaries and build outputs
+dist/
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Local runtime data & SQLite databases (STRICT: Never commit user accounts or keys)
+data/
+dist/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local configuration files containing credentials
+config.yaml
+*.local.yaml
+*.env
+*.env.local
+
+# IDE, OS and agent runtime caches
+.idea/
+.vscode/
+.agent/
+.agents/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Test and coverage artifacts
+*.out
+*.prof
+*.test
