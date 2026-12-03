@@ -1,0 +1,3530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuddyPool - WorkBuddy 多账号管理与 API 网关</title>
+  <link rel="icon" type="image/jpeg" href="/logo.jpg">
+  <link rel="shortcut icon" href="/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       BuddyPool — Modern Dark Theme (暗黑极简科技风)
+       - 深邃夜空黑背景 (#0a0c10)，立体暗色卡片 (#131620)
+       - 精致微边框 (#222736)，高对比科技蓝主按钮 (#1f6feb)
+       - 等宽数字排版 (JetBrains Mono)，清晰状态徽章
+       - 额度池与 API Key 联动视图
+       ========================================================================== */
+    :root {
+      --bg: #0a0c10;
+      --sidebar-bg: #10131a;
+      --surface: #141722;
+      --surface-2: #1c212e;
+      --surface-3: #262c3e;
+      --surface-4: #30374c;
+
+      --line: #222738;
+      --line-2: #2d344a;
+
+      --text: #f0f3fa;
+      --text-2: #949db2;
+      --text-3: #656d82;
+      --text-4: #484f63;
+
+      --accent: #1f6feb;
+      --accent-hover: #388bfd;
+      --green: #238636;
+      --green-light: #3fb950;
+      --green-bg: rgba(46, 160, 67, 0.15);
+      --red: #da3633;
+      --red-light: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.15);
+      --orange: #d29922;
+      --orange-light: #e3b341;
+      --orange-bg: rgba(210, 153, 34, 0.15);
+      --blue: #1f6feb;
+      --blue-light: #58a6ff;
+      --blue-bg: rgba(56, 139, 253, 0.15);
+      --purple: #8957e5;
+      --purple-bg: rgba(137, 87, 229, 0.15);
+
+      --r-xl: 16px;
+      --r-lg: 12px;
+      --r: 8px;
+      --r-sm: 6px;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+      --sweep-duration: 2s;
+    }
+
+    /* 原生可复用“蓝色文字扫光”效果
+       1. inline-block，字号 14px，字重 500，行高 20px。
+       2. 底层纯蓝 #1d4ed8，上层 90deg 线性渐变：在 calc(50% - 12px) 处透明，中心 #60a5fa，在 calc(50% + 12px) 处恢复透明，总高光宽约 24px。
+       3. background-size: 250% 100%, auto; 背景不重复。background-clip: text; -webkit-background-clip: text; color: transparent;
+       4. @keyframes 横向位置从 100% 匀速移动到 0%，无限循环。周期由 --sweep-duration 控制，默认 2s。底色始终可见。
+    */
+    .blue-text-shimmer {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      background-image: 
+        linear-gradient(90deg, 
+          transparent calc(50% - 12px), 
+          #60a5fa 50%, 
+          transparent calc(50% + 12px)
+        ),
+        linear-gradient(to right, #1d4ed8, #1d4ed8);
+      background-size: 250% 100%, auto;
+      background-repeat: no-repeat;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      animation: blue-sweep var(--sweep-duration, 2s) linear infinite;
+    }
+
+    @keyframes blue-sweep {
+      0% {
+        background-position: 100% 0, 0 0;
+      }
+      100% {
+        background-position: 0% 0, 0 0;
+      }
+    }
+
+    /* 原生可复用“橙色文字扫光”效果 (国内版) */
+    .orange-text-shimmer {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 20px;
+      background-image: 
+        linear-gradient(90deg, 
+          transparent calc(50% - 12px), 
+          #fb923c 50%, 
+          transparent calc(50% + 12px)
+        ),
+        linear-gradient(to right, #ea580c, #ea580c);
+      background-size: 250% 100%, auto;
+      background-repeat: no-repeat;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      animation: orange-sweep var(--sweep-duration, 2s) linear infinite;
+    }
+
+    @keyframes orange-sweep {
+      0% {
+        background-position: 100% 0, 0 0;
+      }
+      100% {
+        background-position: 0% 0, 0 0;
+      }
+    }
+
+    /* 原生可复用“紫色文字扫光”效果 (国际版) */
+    .purple-text-shimmer {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 20px;
+      background-image: 
+        linear-gradient(90deg, 
+          transparent calc(50% - 12px), 
+          #c084fc 50%, 
+          transparent calc(50% + 12px)
+        ),
+        linear-gradient(to right, #7c3aed, #7c3aed);
+      background-size: 250% 100%, auto;
+      background-repeat: no-repeat;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      animation: purple-sweep var(--sweep-duration, 2s) linear infinite;
+    }
+
+    @keyframes purple-sweep {
+      0% {
+        background-position: 100% 0, 0 0;
+      }
+      100% {
+        background-position: 0% 0, 0 0;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      overflow: hidden;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #282f42;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* ==========================================================================
+       侧边栏
+       ========================================================================== */
+    nav {
+      width: 256px;
+      flex: none;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 6px 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    .brand-logo-img {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--line-2);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .pulse-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--green-light);
+      background: var(--green-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 4px;
+      border: 1px solid rgba(46, 160, 67, 0.3);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green-light);
+      box-shadow: 0 0 8px var(--green-light);
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-3);
+      padding: 14px 10px 6px;
+      text-transform: uppercase;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--r);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: background 0.12s, color 0.12s;
+      text-align: left;
+      margin-bottom: 3px;
+    }
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke-width: 2;
+    }
+    .nav-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .nav-btn.active {
+      background: var(--surface-2);
+      color: #ffffff;
+      font-weight: 650;
+      border-left: 3px solid var(--accent);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 14px 10px 0;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-3);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       主内容区域
+       ========================================================================== */
+    main {
+      flex: 1;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 0 32px 56px;
+    }
+
+    .header-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0 16px;
+      margin-bottom: 24px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .page-title h1 {
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .page-title p {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       按钮系统
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--r);
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent-hover);
+      transition: background 0.12s, transform 0.12s var(--ease-out);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--line-2);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-3);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #ffffff;
+      border: 1px solid rgba(46, 160, 67, 0.4);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: #2ea043;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red-light);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(248, 81, 73, 0.25);
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 12px;
+      font-size: 12px;
+      border-radius: var(--r-sm);
+    }
+
+    /* ==========================================================================
+       卡片与 Bento 网格
+       ========================================================================== */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .card:hover {
+      border-color: var(--line-2);
+    }
+
+    .card-highlight {
+      background: linear-gradient(135deg, rgba(31, 111, 235, 0.1) 0%, rgba(20, 23, 34, 1) 100%);
+      border-color: rgba(56, 139, 253, 0.35);
+    }
+
+    .card-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .card-number {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 650;
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin: 10px 0 4px;
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    /* ==========================================================================
+       表格系统
+       ========================================================================== */
+    .table-container {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-2);
+      color: var(--blue-light);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+    }
+
+    /* ==========================================================================
+       标签徽章
+       ========================================================================== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-success {
+      background: var(--green-bg);
+      color: var(--green-light);
+      border: 1px solid rgba(46, 160, 67, 0.3);
+    }
+    .badge-danger {
+      background: var(--red-bg);
+      color: var(--red-light);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+    }
+    .badge-warning {
+      background: var(--orange-bg);
+      color: var(--orange-light);
+      border: 1px solid rgba(210, 153, 34, 0.3);
+    }
+    .badge-info {
+      background: var(--blue-bg);
+      color: var(--blue-light);
+      border: 1px solid rgba(56, 139, 253, 0.3);
+    }
+
+    /* ==========================================================================
+       额度池卡片与联动
+       ========================================================================== */
+    .pool-card-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .pool-card-item:hover {
+      border-color: var(--line-2);
+      background: var(--surface-2);
+    }
+    .pool-card-item.selected {
+      border-color: var(--accent);
+      background: rgba(31, 111, 235, 0.08);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .pool-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pool-name-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pool-name-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pool-stats-row {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--text-2);
+      flex-wrap: wrap;
+    }
+
+    .pool-accounts-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .acct-tag {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .pool-action-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pool-keys-wrapper {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--line-2);
+    }
+
+    .notice-box {
+      background: rgba(31, 111, 235, 0.08);
+      border: 1px solid rgba(56, 139, 253, 0.25);
+      border-radius: var(--r);
+      padding: 12px 16px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .notice-box b {
+      color: var(--blue-light);
+    }
+
+    /* 账号多选勾选列表容器 */
+    .account-select-container {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .account-checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .account-checkbox-item:hover {
+      background: var(--surface-3);
+    }
+    .account-checkbox-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       弹窗与表单
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeIn 0.15s ease-out;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .modal-close:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--surface-2);
+    }
+
+    .tab-nav {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: var(--r);
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .tab-nav-item {
+      flex: 1;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .tab-nav-item:hover {
+      color: var(--text);
+    }
+    .tab-nav-item.active {
+      background: var(--surface-3);
+      color: #ffffff;
+      font-weight: 650;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      background: var(--surface-2);
+      border: 1px solid var(--line-2);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: var(--text);
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+      width: 100%;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface-3);
+      box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.2);
+    }
+    .form-help {
+      font-size: 11.5px;
+      color: var(--text-3);
+      line-height: 1.4;
+    }
+
+    .code-box {
+      background: #0d1117;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text);
+      overflow-x: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qr-container {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 20px;
+      text-align: center;
+    }
+    .qr-box {
+      width: 170px;
+      height: 170px;
+      background: #ffffff;
+      border-radius: var(--r-sm);
+      padding: 12px;
+      margin: 0 auto 12px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast 提示 */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 2000;
+    }
+
+    .toast {
+      background: var(--surface-2);
+      border: 1px solid var(--line-2);
+      border-left: 3px solid var(--accent);
+      padding: 12px 18px;
+      border-radius: var(--r);
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--text);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(12px);
+      opacity: 0;
+      transition: transform 0.2s var(--ease-out), opacity 0.2s;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast-success { border-left-color: var(--green-light); }
+    .toast-danger { border-left-color: var(--red-light); }
+    .toast-warning { border-left-color: var(--orange-light); }
+  </style>
+</head>
+<body>
+
+  <!-- 左侧导航栏 -->
+  <nav>
+    <div class="brand-container">
+      <img src="/logo.jpg" alt="BuddyPool" class="brand-logo-img">
+      <div>
+        <div class="brand-title">BuddyPool</div>
+        <div class="pulse-badge">
+          <div class="pulse-dot"></div>
+          <span>网关运行中</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">核心功能</div>
+    <button class="nav-btn active" onclick="switchTab('overview')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      系统总览
+    </button>
+    <button class="nav-btn" onclick="switchTab('accounts')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      账号管理
+    </button>
+    <button class="nav-btn" onclick="switchTab('pools')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+      额度池与 API 密钥
+    </button>
+
+    <div class="nav-group-label">审计与调度</div>
+    <button class="nav-btn" onclick="switchTab('ledger')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      请求账本
+    </button>
+    <button class="nav-btn" onclick="switchTab('checkin')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      签到与计划任务
+    </button>
+    <button class="nav-btn" onclick="switchTab('announcements')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+      公告与更新
+    </button>
+    <button class="nav-btn" onclick="switchTab('settings')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      备份与诊断
+    </button>
+
+    <div class="sidebar-footer">
+      <span>版本 <strong class="blue-text-shimmer">v1.6.1</strong></span>
+      <span>127.0.0.1:8800</span>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main>
+    
+    <!-- 1. 系统总览 -->
+    <div id="tab-overview" class="tab-pane">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>系统状态总览</h1>
+          <p>实时监控上游账号健康度、全账号可用总额度与网关吞吐指标</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" onclick="loadOverview()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            刷新数据
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <!-- 重点：当前总额度（所有账号的总可用积分）卡片 -->
+        <div class="card card-highlight">
+          <div class="card-label"><span>当前总额度</span><span class="badge badge-success">全账号可用总积分</span></div>
+          <div class="card-number" id="overview-total-available-credits" style="color:var(--green-light);">0.00</div>
+          <div class="card-meta">所有纳管账号实时可用积分汇总</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>今日消耗 Token</span><span class="badge badge-info">今日用量</span></div>
+          <div class="card-number" id="overview-today-tokens" style="color:var(--blue-light);">0</div>
+          <div class="card-meta">今日 00:00 至今消耗 Token</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>本周消耗 Token</span><span class="badge badge-primary">本周用量</span></div>
+          <div class="card-number" id="overview-week-tokens" style="color:#a78bfa;">0</div>
+          <div class="card-meta">自然周周一至今消耗 Token</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>累计消费积分</span><span class="badge badge-warning">积分消耗</span></div>
+          <div class="card-number" id="overview-credits">0.00</div>
+          <div class="card-meta">上游已结算积分消耗</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>纳管账号数</span><span class="badge badge-success">运行中</span></div>
+          <div class="card-number" id="overview-accounts">0 / 0</div>
+          <div class="card-meta">健康账号 / 纳管总数</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>可用额度池</span><span class="badge badge-info">调度池</span></div>
+          <div class="card-number" id="overview-pools">0</div>
+          <div class="card-meta">当前活跃分流池</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>活跃 API 密钥</span><span class="badge badge-info">密钥数</span></div>
+          <div class="card-number" id="overview-keys">0 / 0</div>
+          <div class="card-meta">有效密钥 / 发行总数</div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>分流成功率</span><span class="badge badge-success">可用率</span></div>
+          <div class="card-number" id="overview-rate">100.0%</div>
+          <div class="card-meta">系统全量请求结算成功率</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 24px;">
+        <div class="card-label" style="margin-bottom: 12px; font-weight:600; color:var(--text);"><span class="blue-text-shimmer">快速接入指南 (兼容 OpenAI 协议)</span></div>
+        <p style="font-size:13px; color:var(--text-2); margin-bottom:14px; line-height:1.6;">
+          任意兼容 OpenAI 接口标准的开发工具（如 Cursor、Cherry Studio、NextChat、Open-WebUI 等）均可直接接入本网关：
+        </p>
+        <div class="code-box">
+<span style="color:#6e7681;"># 标准终端测试命令</span><br>
+curl http://127.0.0.1:8800/v1/chat/completions \<br>
+&nbsp;&nbsp;-H <span style="color:#58a6ff;">"Authorization: Bearer bp-你的API密钥"</span> \<br>
+&nbsp;&nbsp;-H <span style="color:#58a6ff;">"Content-Type: application/json"</span> \<br>
+&nbsp;&nbsp;-d '{<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#79c0ff;">"model"</span>: <span style="color:#a5d6ff;">"deepseek-v4.1-flash"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#79c0ff;">"messages"</span>: [{<span style="color:#79c0ff;">"role"</span>: <span style="color:#a5d6ff;">"user"</span>, <span style="color:#79c0ff;">"content"</span>: <span style="color:#a5d6ff;">"你好！请测试 BuddyPool 网关自动分流！"</span>}],<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#79c0ff;">"stream"</span>: false<br>
+&nbsp;&nbsp;}'
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 账号管理 -->
+    <div id="tab-accounts" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>账号管理</h1>
+          <p>纳管并监控多个 WorkBuddy 账号的凭证状态与实时可用积分</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn" onclick="openAddAccountModal()">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            接入新账号
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>账号备注名</th>
+              <th>用户标识 (UID)</th>
+              <th>版本与来源</th>
+              <th>账号类型</th>
+              <th>健康状态</th>
+              <th>可用积分</th>
+              <th>在飞预留</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-list-body">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-3); padding:24px;">正在拉取账号数据...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. 额度池与 API 密钥 (二合一联动视图) -->
+    <div id="tab-pools" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>额度池与 API 密钥管理</h1>
+          <p>先创建额度池并勾选纳管账号，然后在选定额度池内创建受池额度约束的网关 API Key</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn" onclick="openCreatePoolModal()">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            创建额度池
+          </button>
+        </div>
+      </div>
+
+      <!-- 额度池选择与卡片列表 -->
+      <div style="margin-bottom: 20px;">
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--text-2); margin-bottom: 10px;">
+          第一步：选择或编辑额度池（点击卡片即可切换当前活跃池）
+        </div>
+        <div id="pools-cards-container"></div>
+      </div>
+
+      <!-- 选定额度池内的 API 密钥管理区域 -->
+      <div id="pool-keys-wrapper" class="pool-keys-wrapper" style="display:none; margin-top:24px;">
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--text-2); margin-bottom: 10px;">
+          第二步：额度池「<span id="selected-pool-name-display" style="color:var(--blue-light);"></span>」网关 API 密钥（密钥额度直接受所选额度池约束）
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:15px; font-weight:700; color:var(--text);">
+                网关 API 密钥列表
+              </div>
+              <div style="font-size:12.5px; color:var(--text-2); margin-top:3px;">
+                客户端使用此密钥发起请求，网关将在池内健康账号间智能路由分流
+              </div>
+            </div>
+            <button class="btn btn-success" onclick="openCreateKeyModalForSelectedPool()">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              在此额度池中创建 API Key
+            </button>
+          </div>
+
+          <div class="notice-box" id="pool-quota-constraint-notice">
+            💡 额度约束提示：该额度池当前可分流额度为 <b id="notice-pool-routable">0.00</b> 积分（配置上限: <span id="notice-pool-cap">未限额</span>）。在此池中生成的 API Key 预算消费不可超过该额度池的可用额度。
+          </div>
+
+          <div id="revealed-key-box" class="card" style="display:none; border-color:var(--orange); margin-bottom:16px; background:var(--orange-bg);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div class="card-label" style="color:var(--orange-light); font-weight:600; margin-bottom:0;">
+                ⚠️ 安全 API 密钥已生成（明文仅显示一次，请立即妥善保存）
+              </div>
+              <span class="badge badge-warning" style="font-family:var(--mono);">格式：bp- + 64位十六进制哈希 (总长67字符)</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-2); margin-top:8px;">
+              标准鉴权头格式：<code>Authorization: Bearer bp-xxxxxxxx...</code>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+              <input type="text" id="revealed-key-input" readonly onclick="this.select()" style="flex:1; background:#0d1117; border:1px solid var(--orange); color:var(--orange-light); font-family:var(--mono); font-size:13px; font-weight:600; padding:10px 14px; border-radius:var(--r-sm); cursor:text;">
+              <button class="btn btn-warning" onclick="copyRevealedKey()" style="white-space:nowrap; padding:0 16px;">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                复制 API Key
+              </button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>密钥备注</th>
+                  <th>密钥前缀</th>
+                  <th>运行状态</th>
+                  <th>消费预算限制</th>
+                  <th>每分钟上限 (RPM)</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="pool-keys-list-body">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-3); padding:20px;">正在加载额度池 API 密钥...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 请求账本 -->
+    <div id="tab-ledger" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>请求账本与计量记录</h1>
+          <p>全量追踪每次调用的 Token 消耗、积分扣减、首字耗时与上游尝试记录</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" onclick="loadLedgerRecords()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            刷新记录
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>请求标识 (ID)</th>
+              <th>调用模型</th>
+              <th>调用状态</th>
+              <th>Token (输入 / 输出)</th>
+              <th>积分消耗</th>
+              <th>计量来源</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-list-body">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-3); padding:24px;">正在查询账本...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. 签到与计划任务 -->
+    <div id="tab-checkin" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>签到与自动化计划</h1>
+          <p>基于 Asia/Shanghai 业务时区，按“前置探测-执行-后置核验”防重机制自动签到领奖 · <span class="blue-text-shimmer">自动化巡检模式</span></p>
+        </div>
+        <div class="header-actions" style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; background:var(--surface-2); padding:6px 12px; border-radius:var(--r-sm); border:1px solid var(--line); font-size:12.5px; user-select:none;" title="勾选后：每次启动服务自动执行检查，且每天 UTC+8 08:00 与 20:00 自动巡检签到">
+            <input type="checkbox" id="auto-checkin-toggle" onchange="toggleAutoCheckin(this.checked)" style="accent-color:var(--accent); width:15px; height:15px; cursor:pointer;">
+            <span style="color:var(--text); font-weight:600;">自动全账号签到</span>
+            <span class="badge badge-info" style="font-size:11px; padding:1px 6px;">每天 08:00 & 20:00</span>
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="loadCheckinData()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            刷新状态
+          </button>
+          <button class="btn btn-success" id="btn-batch-checkin" onclick="triggerBatchCheckin()">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            一键批量签到
+          </button>
+        </div>
+      </div>
+
+      <!-- 账号列表与签到状态卡片 (默认显示备注名，点击展开详情) -->
+      <div style="margin-bottom: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <span style="font-size: 14.5px; font-weight: 700; color: var(--text);">已纳管账号签到计划与执行状态</span>
+            <span style="font-size:12px; color:var(--text-3); margin-left:8px;">（默认展示账号备注名，点击对应栏目可展开/折叠查看详情）</span>
+          </div>
+          <div id="checkin-summary-badge" style="font-size:12px; color:var(--text-2); font-family:var(--mono);"></div>
+        </div>
+        <div id="checkin-accounts-list" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="color:var(--text-3); font-size:13px; padding:20px; text-align:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r);">正在拉取账号签到计划...</div>
+        </div>
+      </div>
+
+      <!-- 历史核验记录明细 (支持收起/展开) -->
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+          <div style="font-size: 14.5px; font-weight: 700; color: var(--text);">
+            签到执行与核验历史记录
+          </div>
+          <button id="btn-toggle-checkin-history" class="btn btn-secondary btn-sm" onclick="toggleCheckinHistoryTable()" style="font-size:12px; padding:3px 10px;">
+            <span id="checkin-history-toggle-text">收起</span> ▲
+          </button>
+        </div>
+        <div class="table-container" id="checkin-history-container">
+          <table>
+            <thead>
+              <tr>
+                <th>账号备注名</th>
+                <th>业务日期</th>
+                <th>执行状态</th>
+                <th>奖励积分</th>
+                <th>核验反馈</th>
+                <th>执行时间</th>
+              </tr>
+            </thead>
+            <tbody id="checkin-list-body">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-3); padding:24px;">正在拉取签到历史...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. 公告与更新 -->
+    <div id="tab-announcements" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>公告、活动与更新监控</h1>
+          <p>监控官网文章、活动发布、客户端新版本，内容经 XSS 深度净化与哈希去重</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" onclick="triggerMonitorCheck()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            立即检查官网更新
+          </button>
+        </div>
+      </div>
+
+      <div id="announcements-cards-container"></div>
+    </div>
+
+    <!-- 7. 备份与诊断 -->
+    <div id="tab-settings" class="tab-pane" style="display:none;">
+      <div class="header-bar">
+        <div class="page-title">
+          <h1>备份恢复与系统诊断</h1>
+          <p>全量数据导出、跨机器恢复、硬件环境探测与脱敏系统诊断包</p>
+        </div>
+      </div>
+
+      <div class="bento-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+        <div class="card">
+          <div class="card-label" style="font-weight:600; color:var(--text); font-size:14px; margin-bottom:8px;">数据与配置备份</div>
+          <p style="font-size:13px; color:var(--text-2); margin-bottom:18px; line-height:1.5;">
+            包含全部纳管账号、额度池绑定规则、API 密钥配置及历史审计账本的结构化导出文件。
+          </p>
+          <a href="/api/admin/backup" download="buddypool-backup.json" class="btn">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            导出备份包 (JSON)
+          </a>
+        </div>
+
+        <div class="card">
+          <div class="card-label" style="font-weight:600; color:var(--text); font-size:14px; margin-bottom:8px;">脱敏运行诊断包</div>
+          <p style="font-size:13px; color:var(--text-2); margin-bottom:18px; line-height:1.5;">
+            导出用于排查 Windows DPAPI 加密状态、端口监听、SQLite 连接池与协程数的诊断数据。已剔除所有 Token 凭证。
+          </p>
+          <a href="/api/admin/diagnostics" target="_blank" class="btn btn-secondary">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            查看诊断日志
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 弹窗：接入账号 (3个子模式：本机一键导入、官方IDE授权、手动导入) -->
+  <div class="modal-overlay" id="modal-add-account">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>接入 WorkBuddy 账号</h2>
+        <button class="modal-close" onclick="closeModal('modal-add-account')">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tab-nav">
+          <div class="tab-nav-item active" id="tab-btn-local" onclick="switchAccountSubTab('local')">🚀 本机一键导入 (推荐)</div>
+          <div class="tab-nav-item" id="tab-btn-qr" onclick="switchAccountSubTab('qr')">🌐 官方授权登录 (扫码/网页)</div>
+          <div class="tab-nav-item" id="tab-btn-manual" onclick="switchAccountSubTab('manual')">⚙️ 高级手动导入</div>
+        </div>
+
+        <!-- 1. 本机一键导入 -->
+        <div id="subtab-local">
+          <div style="background:var(--blue-bg); border:1px solid rgba(56,139,253,0.3); border-radius:var(--r); padding:14px; margin-bottom:16px;">
+            <div style="font-weight:600; color:var(--blue-light); margin-bottom:4px; font-size:13.5px;">💡 智能本机直连导入</div>
+            <div style="font-size:12.5px; color:var(--text-2); line-height:1.5;">
+              BuddyPool 支持直接安全读取本机已安装并登录的 WorkBuddy 官方客户端凭据，通过安全信封本地解密，无需手动抓包或配置代理。
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px; background:var(--surface-2); border-color:var(--line);">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <div style="font-weight:600; font-size:13.5px; color:var(--text);">本机客户端状态</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;" id="local-client-status">检测到已安装 WorkBuddy 客户端</div>
+              </div>
+              <span class="badge badge-success">环境就绪</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <button class="btn btn-success" id="btn-import-local" onclick="importFromLocalClient()" style="padding:10px 16px; font-size:14px; justify-content:center;">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              一键扫描并导入本机所有账号
+            </button>
+            <div id="local-import-feedback" style="display:none; font-size:13px; padding:10px; border-radius:var(--r-sm); text-align:center;"></div>
+            <div style="font-size:11.5px; color:var(--text-3); text-align:center; line-height:1.5;">
+              ✨ 智能多会话扫描：自动检测并解密本机所有历史登录会话文件，一键全量导入，无需反复切换！
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 官方 IDE 授权 / 网页扫码 -->
+        <div id="subtab-qr" style="display:none;">
+          <div style="background:var(--green-bg); border:1px solid rgba(46,160,67,0.3); border-radius:var(--r); padding:12px; margin-bottom:14px;">
+            <div style="font-size:12.5px; color:var(--text-2); line-height:1.6;">
+              ✨ <b>免退出客户端接入方案（推荐多账号）</b>：该通道基于腾讯官方 IDE Plugin 协议，生成的凭据独立于客户端进程。<b>在浏览器无痕/隐私窗口中打开授权即可登录新账号，无需退出或影响电脑上正在运行的 WorkBuddy 客户端</b>！
+            </div>
+          </div>
+
+          <div class="qr-container">
+            <div class="qr-box" id="qr-box-content">
+              <svg viewBox="0 0 100 100" fill="#0d1117" style="width:100%; height:100%;">
+                <path d="M10,10 h25 v25 h-25 z M15,15 v15 h15 v-15 z M19,19 h7 v7 h-7 z"/>
+                <path d="M65,10 h25 v25 h-25 z M70,15 v15 h15 v-15 z M74,19 h7 v7 h-7 z"/>
+                <path d="M10,65 h25 v25 h-25 z M15,70 v15 h15 v-15 z M19,74 h7 v7 h-7 z"/>
+                <path d="M45,15 h10 v10 h-10 z M45,35 h10 v10 h-10 z M15,45 h10 v10 h-10 z M35,45 h10 v10 h-10 z M55,45 h10 v10 h-10 z M75,45 h10 v10 h-10 z"/>
+                <path d="M45,55 h10 v10 h-10 z M45,75 h10 v10 h-10 z M65,65 h10 v10 h-10 z M75,75 h10 v10 h-10 z M65,85 h10 v10 h-10 z"/>
+              </svg>
+            </div>
+            <div id="qr-status-text" style="font-size:13.5px; color:var(--text); font-weight:600;">正在获取官方授权链接...</div>
+            <div style="font-size:11.5px; color:var(--text-3); margin-top:4px;">可扫码或直接点击下方按钮跳转官方授权</div>
+          </div>
+
+          <!-- 登录授权网址明文展示框 -->
+          <div style="margin-top:14px;">
+            <label style="font-size:12px; color:var(--text-2); font-weight:600; display:block; margin-bottom:6px;">
+              🔗 官方登录授权网址（可直接选中文本或点击右侧复制）：
+            </label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="qr-auth-url-input" readonly onclick="this.select()" placeholder="正在生成官方登录网址..." style="flex:1; background:var(--surface-2); border:1px solid var(--line); color:var(--blue-light); font-family:var(--mono); font-size:12px; padding:8px 12px; border-radius:var(--r-sm); cursor:text;">
+              <button class="btn btn-secondary btn-sm" onclick="copyAuthURL()" style="white-space:nowrap; padding:0 14px;">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                复制网址
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+            <div style="display:flex; gap:10px;">
+              <a id="btn-open-auth-url" href="#" target="_blank" class="btn btn-success btn-sm" style="flex:1; text-align:center; justify-content:center; padding:9px;">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                在浏览器中打开登录页
+              </a>
+              <button class="btn btn-secondary btn-sm" onclick="initQRCodeFlow()" style="padding:9px 14px;" title="重新获取新网址">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                重新生成
+              </button>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-3); text-align:center;">
+              授权完成后，本系统将自动捕获凭据并纳管账号，无需额外操作
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 高级手动导入 -->
+        <div id="subtab-manual" style="display:none;">
+          <div class="form-group">
+            <label>账号备注名</label>
+            <input type="text" id="manual-name" placeholder="例如：主账号-开发">
+          </div>
+          <div class="form-group">
+            <label>上游 UID (唯一标识)</label>
+            <input type="text" id="manual-uid" placeholder="例如：wb_u_998877">
+          </div>
+          <div class="form-group">
+            <label>Access Token (Bearer 凭证)</label>
+            <textarea id="manual-token" rows="3" placeholder="粘贴抓取的 accessToken"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Refresh Token (静默续期用)</label>
+            <textarea id="manual-refresh" rows="2" placeholder="粘贴 refreshToken"></textarea>
+          </div>
+          <div class="form-group">
+            <label>账号所属版本 / 地区通道</label>
+            <select id="manual-region">
+              <option value="cn" selected>🇨🇳 腾讯 WorkBuddy 国内版 (www.workbuddy.cn)</option>
+              <option value="intl">🌐 腾讯 WorkBuddy 国际版 (www.workbuddy.ai)</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:none;">
+            <input type="hidden" id="manual-adapter" value="workbuddy">
+          </div>
+          <div class="modal-footer" style="padding:16px 0 0; background:transparent;">
+            <button class="btn" onclick="submitManualAccount()">确认导入</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：编辑账号 (修改备注与安全删除) -->
+  <div class="modal-overlay" id="modal-edit-account-notes">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>编辑账号</h2>
+        <button class="modal-close" onclick="closeModal('modal-edit-account-notes')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-account-notes-id">
+        <div class="form-group">
+          <label>账号备注名</label>
+          <input type="text" id="edit-account-notes-input" placeholder="输入新的账号备注名称">
+          <div class="form-help">设置个性化备注名称，便于在额度池调度与签到计划中识别</div>
+        </div>
+
+        <div style="margin-top: 24px; padding: 12px; background: rgba(248, 81, 73, 0.08); border: 1px solid rgba(248, 81, 73, 0.25); border-radius: 6px;">
+          <div style="font-weight: 600; color: #f85149; font-size: 12.5px; margin-bottom: 4px;">⚠️ 账号删除与注销</div>
+          <div style="font-size: 11.5px; color: var(--text-2); margin-bottom: 10px;">移除此账号将停止其所有签到与分流，并自动解除额度池绑定。该操作不可恢复。</div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteAccountFromEditModal()" style="width:100%;">删除此账号</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-edit-account-notes')">取消</button>
+        <button class="btn btn-primary" onclick="submitEditAccountNotes()">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：创建额度池 (支持配置总可用额度与勾选纳管账号) -->
+  <div class="modal-overlay" id="modal-create-pool">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>创建额度池</h2>
+        <button class="modal-close" onclick="closeModal('modal-create-pool')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>额度池名称</label>
+          <input type="text" id="pool-name" placeholder="例如：主用高并发分流池">
+        </div>
+        <div class="form-group">
+          <label>分流调度策略</label>
+          <select id="pool-strategy">
+            <option value="priority">优先级轮询 (Priority First)</option>
+            <option value="weighted">按权重随机分发 (Weighted Round-Robin)</option>
+            <option value="expiry-first">临期额度优先消耗 (Expiry First)</option>
+          </select>
+          <div class="form-help">按选定策略在池内健康账号间自动进行并发与额度调度</div>
+        </div>
+        <div class="form-group">
+          <label>总可用额度上限 (积分，留空不限制)</label>
+          <input type="number" id="pool-quota-limit" placeholder="例如：10000 (留空按池内账号动态总额度)">
+          <div class="form-help">设置该额度池的最高消耗配额预算，超过将阻止新建路由</div>
+        </div>
+        <div class="form-group">
+          <label>纳管账号（勾选加入此额度池）</label>
+          <div class="account-select-container" id="create-pool-accounts-list">
+            <div style="color:var(--text-3); font-size:12px; padding:8px;">正在加载纳管账号...</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-create-pool')">取消</button>
+        <button class="btn" onclick="submitCreatePool()">创建额度池</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：编辑额度池 (修改名称、策略、总可用额度、勾选纳管账号) -->
+  <div class="modal-overlay" id="modal-edit-pool">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>编辑额度池</h2>
+        <button class="modal-close" onclick="closeModal('modal-edit-pool')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-pool-id">
+        <div class="form-group">
+          <label>额度池名称</label>
+          <input type="text" id="edit-pool-name">
+        </div>
+        <div class="form-group">
+          <label>分流调度策略</label>
+          <select id="edit-pool-strategy">
+            <option value="priority">优先级轮询 (Priority First)</option>
+            <option value="weighted">按权重随机分发 (Weighted Round-Robin)</option>
+            <option value="expiry-first">临期额度优先消耗 (Expiry First)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>总可用额度上限 (积分，留空不限制)</label>
+          <input type="number" id="edit-pool-quota-limit" placeholder="留空不限制">
+          <div class="form-help">修改此额度池的最高配额预算，该池下所有 API Key 均受此额度制约</div>
+        </div>
+        <div class="form-group">
+          <label>纳管账号（勾选更新此池账号）</label>
+          <div class="account-select-container" id="edit-pool-accounts-list">
+            <div style="color:var(--text-3); font-size:12px; padding:8px;">正在加载纳管账号...</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-edit-pool')">取消</button>
+        <button class="btn" onclick="submitEditPool()">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：在指定额度池中生成 API Key (支持大 Key 分流与颜色选择) -->
+  <div class="modal-overlay" id="modal-create-key">
+    <div class="modal-card" style="max-width:540px; width:95%;">
+      <div class="modal-header">
+        <h2>在额度池中创建 API 密钥</h2>
+        <button class="modal-close" onclick="closeModal('modal-create-key')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="notice-box">
+          所属额度池：<b id="modal-key-pool-name"></b><br>
+          池当前可用额度：<b id="modal-key-pool-available" style="color:var(--green-light);">0.00</b> 积分。<br>
+          <span style="font-size:11.5px; color:var(--text-3);">该 API Key 仅可路由消费此额度池内的额度，预算受池总可用额度制约。</span>
+          <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); font-size:12px; color:var(--blue-light);">
+            🔑 <b>生成密钥格式规范：</b><code>bp-&lt;64位十六进制哈希&gt;</code>（总长 67 字符），支持在 Cursor、Cherry Studio、DeepSeek Harness 等任意 OpenAI 兼容客户端中使用 <code>Authorization: Bearer bp-...</code> 进行鉴权。
+          </div>
+        </div>
+        <div class="form-group">
+          <label>密钥备注名</label>
+          <input type="text" id="key-name" placeholder="例如：开发测试密钥-01" oninput="updateKeyNamePreview('key-name', 'key-color', 'key-name-preview');">
+        </div>
+        <div class="form-group">
+          <label>密钥名称显示颜色</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="color" id="key-color-picker" value="#58a6ff" style="width:36px; height:32px; padding:0; border:none; background:none; cursor:pointer;" onchange="document.getElementById('key-color').value = this.value; updateKeyNamePreview('key-name', 'key-color', 'key-name-preview');">
+            <input type="text" id="key-color" placeholder="#58a6ff (留空使用默认白色)" style="flex:1;" oninput="updateKeyNamePreview('key-name', 'key-color', 'key-name-preview');">
+            <div style="display:flex; gap:4px;">
+              <span style="background:#58a6ff; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #388bfd;" onclick="setKeyColor('#58a6ff', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="蓝色"></span>
+              <span style="background:#3fb950; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #2ea043;" onclick="setKeyColor('#3fb950', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="绿色"></span>
+              <span style="background:#f0883e; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #d29922;" onclick="setKeyColor('#f0883e', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="橙色"></span>
+              <span style="background:#a371f7; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #8957e5;" onclick="setKeyColor('#a371f7', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="紫色"></span>
+              <span style="background:#f85149; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #da3633;" onclick="setKeyColor('#f85149', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="红色"></span>
+              <span style="background:#22d3ee; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #06b6d4;" onclick="setKeyColor('#22d3ee', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="青色"></span>
+              <span style="background:#eab308; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #ca8a04;" onclick="setKeyColor('#eab308', 'key-color', 'key-color-picker', 'key-name', 'key-name-preview')" title="金黄色"></span>
+            </div>
+          </div>
+          <div id="key-name-preview" style="margin-top:6px; font-size:12px; color:var(--text-3);">效果预览：<span id="key-name-preview-text" style="font-weight:700; color:var(--text);">示例密钥名</span></div>
+        </div>
+
+        <div class="form-group" style="padding:10px 12px; background:rgba(234,179,8,0.08); border:1px solid rgba(234,179,8,0.25); border-radius:6px; margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:0; font-weight:600; color:#fbbf24;">
+            <input type="checkbox" id="key-is-master" onchange="toggleMasterKeyFields('key-is-master', 'master-key-fields-create', 'create-child-keys-container')" style="width:16px; height:16px; accent-color:#f59e0b;">
+            👑 设置为大 API Key (Master Key)
+          </label>
+          <div style="font-size:11.5px; color:var(--text-3); margin-top:4px;">大 Key 作为统一接入入口，接收到的请求可按预设策略自动分配分发给配置的子 API Key。</div>
+        </div>
+
+        <div id="master-key-fields-create" style="display:none; margin-top:12px; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:6px;">
+          <div class="form-group">
+            <label style="font-weight:600;">大 Key 请求分配策略</label>
+            <select id="key-routing-strategy">
+              <option value="balance-desc">按子 Key 剩余额度由高到低分配 (优先使用高余额 Key)</option>
+              <option value="priority">按自定义先后顺序依次分配 (优先使用首位 Key)</option>
+              <option value="random">随机分配 (负载均衡随机派发给可用子 Key)</option>
+            </select>
+            <div class="form-help">当子 Key 额度耗尽或失效时，大 Key 会自动跳过并切换至下一可用子 Key</div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-weight:600;">绑定分配的子 API Key</label>
+            <div id="create-child-keys-container" class="account-select-container" style="max-height:160px; overflow-y:auto; padding:6px; border:1px solid var(--line); border-radius:4px;">
+              <div style="color:var(--text-3); font-size:12px; padding:6px;">正在拉取可用子 Key...</div>
+            </div>
+            <div class="form-help">勾选此大 Key 下纳管分流的子 API Key（不能嵌套其他大 Key）</div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>消费总预算限制 (积分，受额度池制约)</label>
+          <input type="number" id="key-budget" placeholder="例如：1000 (留空按池可用额度)">
+          <div class="form-help">若设置预算，该 Key 累计消费达到此上限后将立即停止路由</div>
+        </div>
+        <div class="form-group">
+          <label>每分钟请求限制 (RPM，留空不限制)</label>
+          <input type="number" id="key-rpm" placeholder="例如：60">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-create-key')">取消</button>
+        <button class="btn" onclick="submitCreateKeyForSelectedPool()">生成并展示明文</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：编辑 API 密钥 (配置名称、颜色、大Key属性、子Key列表与策略) -->
+  <div class="modal-overlay" id="modal-edit-key">
+    <div class="modal-card" style="max-width:540px; width:95%;">
+      <div class="modal-header">
+        <h2>配置 API 密钥与大 Key 分流设置</h2>
+        <button class="modal-close" onclick="closeModal('modal-edit-key')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-key-id">
+        <div class="form-group">
+          <label>密钥备注名</label>
+          <input type="text" id="edit-key-name" placeholder="输入密钥备注名称" oninput="updateKeyNamePreview('edit-key-name', 'edit-key-color', 'edit-key-name-preview');">
+        </div>
+        <div class="form-group">
+          <label>密钥名称显示颜色</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="color" id="edit-key-color-picker" value="#58a6ff" style="width:36px; height:32px; padding:0; border:none; background:none; cursor:pointer;" onchange="document.getElementById('edit-key-color').value = this.value; updateKeyNamePreview('edit-key-name', 'edit-key-color', 'edit-key-name-preview');">
+            <input type="text" id="edit-key-color" placeholder="#58a6ff (留空使用默认白色)" style="flex:1;" oninput="updateKeyNamePreview('edit-key-name', 'edit-key-color', 'edit-key-name-preview');">
+            <div style="display:flex; gap:4px;">
+              <span style="background:#58a6ff; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #388bfd;" onclick="setKeyColor('#58a6ff', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="蓝色"></span>
+              <span style="background:#3fb950; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #2ea043;" onclick="setKeyColor('#3fb950', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="绿色"></span>
+              <span style="background:#f0883e; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #d29922;" onclick="setKeyColor('#f0883e', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="橙色"></span>
+              <span style="background:#a371f7; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #8957e5;" onclick="setKeyColor('#a371f7', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="紫色"></span>
+              <span style="background:#f85149; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #da3633;" onclick="setKeyColor('#f85149', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="红色"></span>
+              <span style="background:#22d3ee; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #06b6d4;" onclick="setKeyColor('#22d3ee', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="青色"></span>
+              <span style="background:#eab308; width:20px; height:20px; border-radius:50%; cursor:pointer; display:inline-block; border:1px solid #ca8a04;" onclick="setKeyColor('#eab308', 'edit-key-color', 'edit-key-color-picker', 'edit-key-name', 'edit-key-name-preview')" title="金黄色"></span>
+            </div>
+          </div>
+          <div id="edit-key-name-preview" style="margin-top:6px; font-size:12px; color:var(--text-3);">效果预览：<span id="edit-key-name-preview-text" style="font-weight:700; color:var(--text);">示例密钥名</span></div>
+        </div>
+
+        <div class="form-group" style="padding:10px 12px; background:rgba(234,179,8,0.08); border:1px solid rgba(234,179,8,0.25); border-radius:6px; margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:0; font-weight:600; color:#fbbf24;">
+            <input type="checkbox" id="edit-key-is-master" onchange="toggleMasterKeyFields('edit-key-is-master', 'master-key-fields-edit', 'edit-child-keys-container')" style="width:16px; height:16px; accent-color:#f59e0b;">
+            👑 设置为大 API Key (Master Key)
+          </label>
+          <div style="font-size:11.5px; color:var(--text-3); margin-top:4px;">大 Key 作为统一接入入口，接收到的请求按策略分配给选定的子 API Key</div>
+        </div>
+
+        <div id="master-key-fields-edit" style="display:none; margin-top:12px; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:6px;">
+          <div class="form-group">
+            <label style="font-weight:600;">大 Key 请求分配策略</label>
+            <select id="edit-key-routing-strategy">
+              <option value="balance-desc">按子 Key 剩余额度由高到低分配 (优先使用高余额 Key)</option>
+              <option value="priority">按自定义先后顺序依次分配 (优先使用首位 Key)</option>
+              <option value="random">随机分配 (负载均衡随机派发给可用子 Key)</option>
+            </select>
+            <div class="form-help">分配给子 Key 后，消费明细与上游调用均由对应子 Key 承载</div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-weight:600;">配置纳管的子 API Key</label>
+            <div id="edit-child-keys-container" class="account-select-container" style="max-height:160px; overflow-y:auto; padding:6px; border:1px solid var(--line); border-radius:4px;">
+              <div style="color:var(--text-3); font-size:12px; padding:6px;">正在拉取可用子 Key...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>消费总预算限制 (积分，留空不限制)</label>
+          <input type="number" id="edit-key-budget" placeholder="留空不限制">
+        </div>
+        <div class="form-group">
+          <label>每分钟请求限制 (RPM，留空不限制)</label>
+          <input type="number" id="edit-key-rpm" placeholder="例如：60">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-edit-key')">取消</button>
+        <button class="btn btn-primary" onclick="submitEditKey()">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：API 密钥用量详情 -->
+  <div class="modal-overlay" id="modal-key-usage">
+    <div class="modal-card" style="max-width:760px; width:95%;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 style="margin:0;">API 密钥用量明细</h2>
+          <span id="usage-key-name-badge" class="badge badge-info" style="font-size:13px;"></span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-key-usage')">✕</button>
+      </div>
+      <div class="modal-body" style="max-height:80vh; overflow-y:auto;">
+        <!-- 顶部操作条 -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface-2); padding:10px 14px; border-radius:var(--r-sm); border:1px solid var(--line); flex-wrap:wrap; gap:8px;">
+          <div style="font-size:12.5px; color:var(--text-2);">
+            密钥前缀: <code id="usage-key-prefix"></code> | 状态: <span id="usage-key-status"></span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openAddQuotaFromUsage()">➕ 新增额度</button>
+            <button class="btn btn-warning btn-sm" onclick="openRefreshQuotaFromUsage()">🔄 刷新/重置额度</button>
+            <button class="btn btn-secondary btn-sm" onclick="reloadCurrentKeyUsage()">🔁 刷新数据</button>
+          </div>
+        </div>
+
+        <!-- 完整 API Key 展示与一键复制 -->
+        <div style="background:var(--surface-3); border:1px solid rgba(56,139,253,0.35); padding:10px 14px; border-radius:var(--r-sm); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:11.5px; color:var(--text-3); margin-bottom:4px; font-weight:600; display:flex; align-items:center; gap:8px;">
+              <span>完整 API Key (可直接配置到客户端)</span>
+              <span id="usage-key-type-badge"></span>
+            </div>
+            <code id="usage-full-key" style="display:block; word-break:break-all; font-family:var(--mono); font-size:12.5px; color:var(--blue-light); user-select:all; background:var(--surface); padding:6px 10px; border-radius:4px; border:1px solid var(--line);">加载中...</code>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="copyFullKeyFromModal()" style="white-space:nowrap; padding:8px 16px; display:inline-flex; align-items:center; gap:6px;">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            一键复制
+          </button>
+        </div>
+
+        <!-- 额度进度条 -->
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+            <div style="font-size:13px; font-weight:600; color:var(--text);">额度预算消耗情况</div>
+            <div style="font-size:12.5px; font-family:var(--mono);">
+              已消耗 <b id="usage-consumed-credits" style="color:var(--orange-light);">0.00</b> / 配额 <span id="usage-total-budget">不限制</span> 积分
+            </div>
+          </div>
+          <div style="width:100%; height:8px; background:var(--surface-3); border-radius:4px; overflow:hidden;">
+            <div id="usage-progress-bar" style="width:0%; height:100%; background:var(--accent); transition:width 0.3s;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-3); margin-top:6px;">
+            <span>当前剩余可用额度：<b id="usage-remaining-credits" style="color:var(--green-light);">0.00</b> 积分</span>
+            <span id="usage-budget-percent">0%</span>
+          </div>
+        </div>
+
+        <!-- Bento Grid 关键数据指标 -->
+        <div class="bento-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px;">
+          <div class="bento-item">
+            <div class="bento-title">累计请求次数</div>
+            <div class="bento-val" id="usage-total-requests">0</div>
+            <div class="bento-sub" id="usage-requests-split">成功 0 / 失败 0</div>
+          </div>
+          <div class="bento-item">
+            <div class="bento-title">总输入 Token</div>
+            <div class="bento-val" id="usage-input-tokens">0</div>
+            <div class="bento-sub">Prompt Tokens</div>
+          </div>
+          <div class="bento-item">
+            <div class="bento-title">总输出 Token</div>
+            <div class="bento-val" id="usage-output-tokens">0</div>
+            <div class="bento-sub">Completion Tokens</div>
+          </div>
+          <div class="bento-item">
+            <div class="bento-title">总计 Token 吞吐</div>
+            <div class="bento-val" id="usage-total-tokens" style="color:var(--blue-light);">0</div>
+            <div class="bento-sub">Total Tokens</div>
+          </div>
+        </div>
+
+        <!-- 授权与约束信息 -->
+        <div style="font-size:12px; color:var(--text-2); background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 14px; line-height:1.6;">
+          <div><b>所属额度池：</b><span id="usage-bound-pools">全池</span></div>
+          <div><b>模型白名单：</b><span id="usage-model-whitelist">全部允许</span></div>
+          <div><b>频控限制：</b>RPM: <span id="usage-rpm">不限</span> | TPM: <span id="usage-tpm">不限</span></div>
+        </div>
+
+        <!-- 最近调用明细表 -->
+        <div>
+          <div style="font-size:13px; font-weight:600; color:var(--text); margin-bottom:8px;">最近调用记录 (最新 15 条)</div>
+          <div class="table-container" style="max-height:200px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>请求模型</th>
+                  <th>Token (入/出)</th>
+                  <th>消耗积分</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="usage-recent-requests-body">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-3); padding:16px;">暂无调用记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-key-usage')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：新增额度 -->
+  <div class="modal-overlay" id="modal-add-quota">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>新增 API Key 额度</h2>
+        <button class="modal-close" onclick="closeModal('modal-add-quota')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="add-quota-key-id">
+        <div class="notice-box">
+          目标密钥：<b id="add-quota-key-name"></b><br>
+          <span style="font-size:12px; color:var(--text-2);">追加的额度将直接累加至该密钥的消费预算中，即刻生效。</span>
+        </div>
+        <div class="form-group">
+          <label>新增额度数值 (积分 Credits)</label>
+          <input type="number" id="add-quota-amount" min="1" step="10" placeholder="例如：100">
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setAddQuotaPreset(100)">+100 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setAddQuotaPreset(500)">+500 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setAddQuotaPreset(1000)">+1000 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setAddQuotaPreset(5000)">+5000 积分</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-quota')">取消</button>
+        <button class="btn btn-primary" onclick="submitAddQuota()">确认追加额度</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：刷新/重置额度 -->
+  <div class="modal-overlay" id="modal-refresh-quota">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>刷新 / 重置 API Key 额度</h2>
+        <button class="modal-close" onclick="closeModal('modal-refresh-quota')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="refresh-quota-key-id">
+        <div class="notice-box">
+          目标密钥：<b id="refresh-quota-key-name"></b><br>
+          <span style="font-size:12px; color:var(--text-2);">刷新额度将重置该密钥的可用额度上限。您可以重新设定目标可用额度，或解除额度上限。</span>
+        </div>
+        <div class="form-group">
+          <label>刷新后可用额度 (积分 Credits，输入 -1 表示不限制配额)</label>
+          <input type="number" id="refresh-quota-amount" step="10" placeholder="例如：100 (恢复 100 积分可用)">
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setRefreshQuotaPreset(100)">设为 100 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setRefreshQuotaPreset(500)">设为 500 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setRefreshQuotaPreset(1000)">设为 1000 积分</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setRefreshQuotaPreset(-1)">解除限额 (不限)</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-refresh-quota')">取消</button>
+        <button class="btn btn-warning" onclick="submitRefreshQuota()">确认刷新额度</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 浮动提示容器 -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 状态管理
+    let currentQRSessionID = null;
+    let currentAuthURL = '';
+    let qrPollInterval = null;
+    let allAccountsCache = [];
+    let allPoolsCache = [];
+    let allKeysCache = [];
+    let selectedPoolID = null;
+    let currentViewingKeyId = null;
+
+    // Toast 提示系统
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast toast-' + type;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.classList.add('show'), 10);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 250);
+      }, 3000);
+    }
+
+    // 标签页切换
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      const targetPane = document.getElementById('tab-' + tabId);
+      if (targetPane) targetPane.style.display = 'block';
+      if (window.event && window.event.currentTarget && window.event.currentTarget.classList) {
+        window.event.currentTarget.classList.add('active');
+      }
+
+      if (tabId === 'overview') loadOverview();
+      if (tabId === 'accounts') loadAccounts();
+      if (tabId === 'pools') loadPoolsAndKeys();
+      if (tabId === 'ledger') loadLedgerRecords();
+      if (tabId === 'checkin') loadCheckinData();
+      if (tabId === 'announcements') loadAnnouncements();
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.remove('open');
+      if (id === 'modal-add-account' && qrPollInterval) {
+        clearInterval(qrPollInterval);
+        qrPollInterval = null;
+      }
+    }
+
+    // 弹窗子标签切换
+    function switchAccountSubTab(subTab) {
+      document.querySelectorAll('.tab-nav-item').forEach(el => el.classList.remove('active'));
+      const localTab = document.getElementById('subtab-local');
+      const qrTab = document.getElementById('subtab-qr');
+      const manualTab = document.getElementById('subtab-manual');
+      if (localTab) localTab.style.display = 'none';
+      if (qrTab) qrTab.style.display = 'none';
+      if (manualTab) manualTab.style.display = 'none';
+
+      const tabBtn = document.getElementById('tab-btn-' + subTab);
+      if (tabBtn) tabBtn.classList.add('active');
+      const targetSubTab = document.getElementById('subtab-' + subTab);
+      if (targetSubTab) targetSubTab.style.display = 'block';
+
+      if (subTab === 'qr') {
+        initQRCodeFlow();
+      } else if (qrPollInterval) {
+        clearInterval(qrPollInterval);
+        qrPollInterval = null;
+      }
+    }
+
+    function openAddAccountModal() {
+      openModal('modal-add-account');
+      switchAccountSubTab('local');
+    }
+
+    // 1. 系统总览 API
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/admin/overview');
+        const data = await res.json();
+        
+        // 显示当前总额度（所有账号的总可用积分）
+        const availCredits = data.metrics.total_available_credits !== undefined ? data.metrics.total_available_credits : 0;
+        document.getElementById('overview-total-available-credits').innerText = availCredits.toFixed(2);
+        
+        document.getElementById('overview-accounts').innerText = `${data.metrics.active_accounts} / ${data.metrics.total_accounts}`;
+        document.getElementById('overview-pools').innerText = data.metrics.total_pools;
+        document.getElementById('overview-keys').innerText = `${data.metrics.active_keys} / ${data.metrics.total_keys}`;
+        document.getElementById('overview-credits').innerText = (data.metrics.total_credits || 0).toFixed(2);
+        document.getElementById('overview-rate').innerText = `${data.metrics.success_rate.toFixed(1)}%`;
+
+        if (document.getElementById('overview-today-tokens')) {
+          const todayTokens = data.metrics.today_tokens !== undefined ? data.metrics.today_tokens : 0;
+          document.getElementById('overview-today-tokens').innerText = Number(todayTokens).toLocaleString();
+        }
+        if (document.getElementById('overview-week-tokens')) {
+          const weekTokens = data.metrics.week_tokens !== undefined ? data.metrics.week_tokens : 0;
+          document.getElementById('overview-week-tokens').innerText = Number(weekTokens).toLocaleString();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // 2. 账号管理 API
+    async function loadAccounts() {
+      try {
+        const res = await fetch('/api/admin/accounts');
+        const data = await res.json();
+        allAccountsCache = data;
+        const tbody = document.getElementById('accounts-list-body');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-3); padding:24px;">暂无已纳管账号，请点击右上角接入新账号</td></tr>';
+          return;
+        }
+
+        const typeMap = { personal: '个人版', enterprise: '企业版' };
+        const statusMap = { healthy: '正常健康', exhausted: '额度耗尽', rate_limited: '限流冷却', login_required: '需重新登录', expired: '凭证过期', unsupported: '上游不支持' };
+
+        data.forEach(a => {
+          const bal = a.balance ? a.balance.remaining_credits.toFixed(1) : '未知';
+          const badgeClass = a.status === 'healthy' ? 'badge-success' : (a.status === 'expired' ? 'badge-danger' : 'badge-warning');
+          const isIntl = a.version_label === '国际版' || a.region === 'intl' || a.region === 'global' || (a.domain && (a.domain.includes('.ai') || a.domain.includes('.com') || a.domain.includes('.ca'))) || a.name.includes('@');
+          const versionBadge = isIntl 
+            ? `<span class="purple-text-shimmer" style="font-size:12px; font-weight:600;">🌐 国际版 (AI)</span>`
+            : `<span class="orange-text-shimmer" style="font-size:12px; font-weight:600;">🇨🇳 国内版 (CN)</span>`;
+          const domainLabel = a.domain || (isIntl ? 'www.workbuddy.ai' : 'www.workbuddy.cn');
+          const displayName = (a.notes && a.notes.trim()) ? a.notes.trim() : a.name;
+          const subInfo = (a.notes && a.notes.trim() && a.notes.trim() !== a.name) ? `${a.name} · ${domainLabel}` : domainLabel;
+
+          tbody.innerHTML += `
+            <tr>
+              <td>
+                <div style="font-weight:700; color:var(--text); font-size:13.5px;">${escapeHtml(displayName)}</div>
+                <div style="font-size:11px; color:var(--text-3); margin-top:2px;">${escapeHtml(subInfo)}</div>
+              </td>
+              <td><code>${a.upstream_uid}</code></td>
+              <td>${versionBadge}</td>
+              <td><span class="badge badge-info">${typeMap[a.type] || a.type}</span></td>
+              <td><span class="badge ${badgeClass}">${statusMap[a.status] || a.status}</span></td>
+              <td><strong style="color:var(--green-light); font-family:var(--mono); font-size:13.5px;">${bal}</strong></td>
+              <td style="font-family:var(--mono);"><span title="在飞预留：流式请求进行中预估冻结的配额，结算完成后立即释放">${a.reserved_quota.toFixed(2)}</span></td>
+              <td>
+                <button class="btn btn-secondary btn-sm" onclick="openEditAccountNotesModal('${a.id}', '${escapeHtml(a.notes || a.name)}')">编辑</button>
+                <button class="btn btn-secondary btn-sm" onclick="refreshAccount('${a.id}')" style="margin-left:4px;">刷新凭证</button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        showToast('获取账号列表失败', 'danger');
+      }
+    }
+
+    // 本机客户端一键导入
+    async function importFromLocalClient() {
+      const btn = document.getElementById('btn-import-local');
+      const feedback = document.getElementById('local-import-feedback');
+      btn.disabled = true;
+      btn.innerText = '正在安全读取并解密本机凭据...';
+      feedback.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/admin/auth/local-client', {method: 'POST'});
+        const data = await res.json();
+        if (res.ok && data.success) {
+          feedback.style.display = 'block';
+          feedback.style.background = 'var(--green-bg)';
+          feedback.style.color = 'var(--green-light)';
+          feedback.style.border = '1px solid rgba(46,160,67,0.3)';
+          feedback.innerText = `✓ ${data.message}`;
+          showToast(data.message, 'success');
+          setTimeout(() => {
+            closeModal('modal-add-account');
+            loadAccounts();
+            loadOverview();
+            loadPools();
+          }, 1200);
+        } else {
+          feedback.style.display = 'block';
+          feedback.style.background = 'var(--red-bg)';
+          feedback.style.color = 'var(--red-light)';
+          feedback.style.border = '1px solid rgba(248,81,73,0.3)';
+          feedback.innerText = `✕ ${data.error || '导入失败'}`;
+          showToast(data.error || '导入失败', 'danger');
+        }
+      } catch (e) {
+        showToast('请求本地导入接口失败', 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg> 一键扫描并导入本机所有账号`;
+      }
+    }
+
+    // 官方 IDE OAuth / 网页扫码流程
+    async function initQRCodeFlow() {
+      try {
+        const urlInput = document.getElementById('qr-auth-url-input');
+        if (urlInput) urlInput.value = '';
+        document.getElementById('qr-status-text').innerText = '正在请求官方授权通道...';
+        const res = await fetch('/api/admin/auth/qrcode/create', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({adapter_name: 'workbuddy'})
+        });
+        const data = await res.json();
+        currentQRSessionID = data.session_id;
+        currentAuthURL = data.auth_url || '';
+
+        const authBtn = document.getElementById('btn-open-auth-url');
+        if (authBtn && data.auth_url) {
+          authBtn.href = data.auth_url;
+        }
+
+        if (urlInput && data.auth_url) {
+          urlInput.value = data.auth_url;
+        }
+
+        document.getElementById('qr-status-text').innerText = '等待在官方页面或扫码授权...';
+
+        if (qrPollInterval) clearInterval(qrPollInterval);
+        qrPollInterval = setInterval(pollQRStatus, 1500);
+      } catch (err) {
+        document.getElementById('qr-status-text').innerText = '请求官方授权通道异常，请重试';
+      }
+    }
+
+    function copyAuthURL() {
+      const urlInput = document.getElementById('qr-auth-url-input');
+      const targetURL = currentAuthURL || (urlInput ? urlInput.value : '');
+      if (!targetURL) {
+        showToast('授权链接尚未生成，请稍候', 'warning');
+        return;
+      }
+      if (urlInput) {
+        urlInput.select();
+      }
+      navigator.clipboard.writeText(targetURL).then(() => {
+        showToast('已复制授权链接！请粘贴至对应代理/指纹浏览器窗口', 'success');
+      }).catch(() => {
+        prompt('请复制以下授权链接：', targetURL);
+      });
+    }
+
+    async function pollQRStatus() {
+      if (!currentQRSessionID) return;
+      try {
+        const res = await fetch(`/api/admin/auth/qrcode/status?session_id=${currentQRSessionID}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.status === 'confirmed') {
+          clearInterval(qrPollInterval);
+          qrPollInterval = null;
+          showToast(`官方授权成功！账号 [${data.account_name || '新账号'}] 已成功纳管`, 'success');
+          closeModal('modal-add-account');
+          loadAccounts();
+        } else if (data.status === 'expired') {
+          document.getElementById('qr-status-text').innerText = '授权已失效，请重新生成';
+          clearInterval(qrPollInterval);
+        }
+      } catch (e) {}
+    }
+
+    // 高级手动导入
+    async function submitManualAccount() {
+      const region = document.getElementById('manual-region') ? document.getElementById('manual-region').value : 'cn';
+      const domain = region === 'intl' ? 'www.workbuddy.ai' : 'www.workbuddy.cn';
+      const payload = {
+        name: document.getElementById('manual-name').value.trim(),
+        upstream_uid: document.getElementById('manual-uid').value.trim(),
+        access_token: document.getElementById('manual-token').value.trim(),
+        refresh_token: document.getElementById('manual-refresh').value.trim(),
+        adapter_name: 'workbuddy',
+        region: region,
+        domain: domain,
+        notes: `手动导入 (${region === 'intl' ? '国际版' : '国内版'})`
+      };
+      if (!payload.name || !payload.access_token) {
+        showToast('请完整填写账号备注名与凭据', 'warning');
+        return;
+      }
+      const res = await fetch('/api/admin/accounts/import', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast('账号凭证已安全加密保存并纳管', 'success');
+        closeModal('modal-add-account');
+        loadAccounts();
+      } else {
+        const err = await res.json();
+        showToast(err.error || '导入失败', 'danger');
+      }
+    }
+
+    async function refreshAccount(id) {
+      showToast('正在向上游串行安全刷新凭证...', 'info');
+      const res = await fetch(`/api/admin/accounts/${id}/refresh`, {method: 'POST'});
+      if (res.ok) {
+        showToast('凭证刷新成功，新令牌已回写加密信封', 'success');
+        loadAccounts();
+      } else {
+        showToast('上游刷新失败，可能需要重新登录', 'danger');
+      }
+    }
+
+    async function deleteAccount(id) {
+      if (confirm('确定要删除该账号吗？关联额度池将解除绑定。')) {
+        await fetch(`/api/admin/accounts/${id}`, {method: 'DELETE'});
+        showToast('账号已移除', 'info');
+        loadAccounts();
+      }
+    }
+
+    async function deleteAccountFromEditModal() {
+      const id = document.getElementById('edit-account-notes-id').value;
+      if (!id) return;
+      if (!confirm('确定要彻底删除此上游账号吗？该操作不可撤销，并会解除其在所有额度池中的绑定。')) return;
+      try {
+        const res = await fetch(`/api/admin/accounts/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('账号已成功删除', 'info');
+          closeModal('modal-edit-account-notes');
+          loadAccounts();
+          const checkinPane = document.getElementById('tab-checkin');
+          if (checkinPane && checkinPane.style.display !== 'none') {
+            loadCheckinAccounts();
+          }
+        } else {
+          const err = await res.json();
+          showToast(err.error || '删除失败', 'danger');
+        }
+      } catch (err) {
+        showToast('删除账号异常: ' + err.message, 'danger');
+      }
+    }
+
+    function openEditAccountNotesModal(accountId, currentNotes) {
+      document.getElementById('edit-account-notes-id').value = accountId;
+      document.getElementById('edit-account-notes-input').value = currentNotes || '';
+      openModal('modal-edit-account-notes');
+      setTimeout(() => {
+        const inp = document.getElementById('edit-account-notes-input');
+        if (inp) inp.focus();
+      }, 100);
+    }
+
+    async function submitEditAccountNotes() {
+      const id = document.getElementById('edit-account-notes-id').value;
+      const notes = document.getElementById('edit-account-notes-input').value.trim();
+      if (!id) return;
+      try {
+        const res = await fetch(`/api/admin/accounts/${id}/notes`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ notes: notes })
+        });
+        if (res.ok) {
+          showToast('账号备注修改成功！', 'success');
+          closeModal('modal-edit-account-notes');
+          loadAccounts();
+          const checkinPane = document.getElementById('tab-checkin');
+          if (checkinPane && checkinPane.style.display !== 'none') {
+            loadCheckinAccounts();
+          }
+        } else {
+          const err = await res.json();
+          showToast(err.error || '修改失败', 'danger');
+        }
+      } catch (err) {
+        showToast('修改备注异常: ' + err.message, 'danger');
+      }
+    }
+
+    // =========================================================================
+    // 3. 额度池与 API 密钥 (联动单栏核心逻辑)
+    // =========================================================================
+
+    async function loadPoolsAndKeys() {
+      try {
+        // 先确保拉取账号列表作为缓存
+        const accRes = await fetch('/api/admin/accounts');
+        allAccountsCache = await accRes.json();
+
+        // 拉取额度池与密钥
+        const [poolsRes, keysRes] = await Promise.all([
+          fetch('/api/admin/pools'),
+          fetch('/api/admin/keys')
+        ]);
+        allPoolsCache = await poolsRes.json();
+        allKeysCache = await keysRes.json();
+
+        renderPoolsList();
+      } catch (err) {
+        showToast('加载额度池与密钥数据失败', 'danger');
+      }
+    }
+
+    function renderPoolsList() {
+      const container = document.getElementById('pools-cards-container');
+      container.innerHTML = '';
+
+      if (allPoolsCache.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center; color:var(--text-3); padding:32px;">
+            暂无额度池。请先点击右上角「创建额度池」，组合账号并配置分流策略后，即可在池内生成专属 API Key。
+          </div>
+        `;
+        document.getElementById('pool-keys-wrapper').style.display = 'none';
+        selectedPoolID = null;
+        return;
+      }
+
+      // 如果未选择或之前选择的池已不存在，默认选中第一个池
+      if (!selectedPoolID || !allPoolsCache.find(p => p.pool.id === selectedPoolID)) {
+        selectedPoolID = allPoolsCache[0].pool.id;
+      }
+
+      const stratMap = { priority: '优先级轮询', weighted: '按权重分发', 'expiry-first': '临期额度优先' };
+
+      allPoolsCache.forEach(item => {
+        const p = item.pool;
+        const ov = item.overview || {};
+        const isSelected = p.id === selectedPoolID;
+
+        // 解析设置里的总额度上限
+        let maxQuotaText = '未设限额';
+        try {
+          const settings = typeof p.settings === 'string' ? JSON.parse(p.settings || '{}') : (p.settings || {});
+          if (settings.total_quota) {
+            maxQuotaText = settings.total_quota + ' 积分';
+          }
+        } catch(e) {}
+
+        // 账号标签
+        const accts = item.accounts || [];
+        let acctTagsHtml = '';
+        accts.forEach(pa => {
+          const matchedAcc = allAccountsCache.find(a => a.id === pa.account_id);
+          const name = matchedAcc ? matchedAcc.name : pa.account_id.slice(0, 8);
+          acctTagsHtml += `<span class="acct-tag">👤 ${name}</span>`;
+        });
+        if (accts.length === 0) {
+          acctTagsHtml = '<span style="font-size:11px; color:var(--text-3);">尚未纳管账号，请点击编辑勾选账号</span>';
+        }
+
+        const routable = (ov.routable_credits !== undefined) ? ov.routable_credits.toFixed(1) : '0.0';
+        const total = (ov.total_credits !== undefined) ? ov.total_credits.toFixed(1) : '0.0';
+        const reserved = (ov.reserved_credits !== undefined) ? ov.reserved_credits.toFixed(2) : '0.00';
+
+        const card = document.createElement('div');
+        card.className = `pool-card-item ${isSelected ? 'selected' : ''}`;
+        card.onclick = (e) => {
+          if (e.target.closest('button')) return; // 防止点击子按钮触发表层选中
+          selectPool(p.id);
+        };
+
+        card.innerHTML = `
+          <div class="pool-header-row">
+            <div class="pool-name-badge">
+              <div class="pool-name-title">${p.name}</div>
+              <span class="badge badge-info">策略: ${stratMap[p.strategy] || p.strategy}</span>
+              ${isSelected ? '<span class="badge badge-success">✓ 当前选定池</span>' : ''}
+            </div>
+            <div class="pool-action-btns">
+              <button class="btn btn-secondary btn-sm" onclick="openEditPoolModal('${p.id}')">✏️ 编辑额度与账号</button>
+              <button class="btn btn-danger btn-sm" onclick="deletePool('${p.id}')">删除</button>
+            </div>
+          </div>
+
+          <div class="pool-stats-row">
+            <div>总可用上限: <strong style="color:var(--text); font-family:var(--mono);">${maxQuotaText}</strong></div>
+            <div>可分流积分: <strong style="color:var(--green-light); font-family:var(--mono);">${routable}</strong></div>
+            <div>池内账号总积分: <strong style="color:var(--text); font-family:var(--mono);">${total}</strong></div>
+            <div>在飞预留: <strong style="color:var(--orange-light); font-family:var(--mono);">${reserved}</strong></div>
+            <div>纳管账号数: <strong style="color:var(--blue-light); font-family:var(--mono);">${accts.length}</strong></div>
+          </div>
+
+          <div class="pool-accounts-tags">
+            ${acctTagsHtml}
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      // 渲染选定池下的密钥
+      renderSelectedPoolKeys();
+    }
+
+    function selectPool(poolId) {
+      selectedPoolID = poolId;
+      renderPoolsList();
+    }
+
+    function renderSelectedPoolKeys() {
+      const wrapper = document.getElementById('pool-keys-wrapper');
+      if (!selectedPoolID) {
+        wrapper.style.display = 'none';
+        return;
+      }
+      wrapper.style.display = 'block';
+
+      const poolItem = allPoolsCache.find(p => p.pool.id === selectedPoolID);
+      if (!poolItem) return;
+
+      const p = poolItem.pool;
+      const ov = poolItem.overview || {};
+
+      document.getElementById('selected-pool-name-display').innerText = p.name;
+      
+      let maxQuotaText = '动态不限额';
+      try {
+        const settings = typeof p.settings === 'string' ? JSON.parse(p.settings || '{}') : (p.settings || {});
+        if (settings.total_quota) {
+          maxQuotaText = settings.total_quota + ' 积分';
+        }
+      } catch(e) {}
+
+      const routable = (ov.routable_credits !== undefined) ? ov.routable_credits.toFixed(2) : '0.00';
+      document.getElementById('notice-pool-routable').innerText = routable;
+      document.getElementById('notice-pool-cap').innerText = maxQuotaText;
+
+      // 过滤归属于该池的 API Keys
+      const poolKeys = allKeysCache.filter(k => {
+        try {
+          const pids = JSON.parse(k.pool_ids || '[]');
+          return pids.includes(selectedPoolID);
+        } catch(e) {
+          return false;
+        }
+      });
+
+      const tbody = document.getElementById('pool-keys-list-body');
+      tbody.innerHTML = '';
+
+      if (poolKeys.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-3); padding:24px;">该额度池暂无关联 API 密钥。点击右上角「在此额度池中创建 API Key」为开发者分配密钥。</td></tr>`;
+        return;
+      }
+
+      poolKeys.forEach(k => {
+        const budget = k.total_budget !== null ? `${k.total_budget} 积分` : '不限';
+        const rpm = k.rpm_limit !== null ? k.rpm_limit : '不限';
+        const isOpenCode = (k.name && (k.name.includes('opencode') || k.name.includes('opencode-free-apikey'))) || (k.key_prefix && k.key_prefix.startsWith('oc_sk_'));
+        
+        let badgesHtml = '';
+        if (isOpenCode) {
+          badgesHtml += `<span class="badge" style="background:linear-gradient(135deg, rgba(163,113,247,0.25), rgba(56,139,253,0.25)); border:1px solid #a371f7; color:#d2a8ff; font-weight:700; font-size:11px; padding:2px 8px; border-radius:12px;">opencode-free-apikey</span> `;
+        }
+        if (k.is_master) {
+          let stratLabel = '按余额降序';
+          if (k.routing_strategy === 'priority') stratLabel = '自定义顺序';
+          else if (k.routing_strategy === 'random') stratLabel = '随机分配';
+
+          let childCount = 0;
+          try {
+            const arr = JSON.parse(k.child_key_ids || '[]');
+            childCount = arr.length;
+          } catch(e) {}
+
+          badgesHtml += `
+            <span class="badge" style="background:linear-gradient(135deg, rgba(234,179,8,0.2), rgba(245,158,11,0.25)); border:1px solid #f59e0b; color:#fbbf24; font-weight:700; font-size:11px; padding:2px 7px; border-radius:12px;">👑 大 Key (Master)</span>
+            <span class="badge" style="background:rgba(56,139,253,0.15); border:1px solid #388bfd; color:#58a6ff; font-size:11px; padding:2px 6px;">${stratLabel} · ${childCount}个子Key</span>
+          `;
+        }
+
+        const nameColorStyle = k.color ? `color:${k.color};` : 'color:var(--text);';
+        const nameHtml = `
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-weight:700; ${nameColorStyle} font-size:13.5px;">${escapeHtml(k.name)}</span>
+            ${badgesHtml}
+          </div>
+        `;
+
+        tbody.innerHTML += `
+          <tr style="cursor:pointer;" onclick="openKeyUsageModal('${k.id}')" title="点击查看用量与额度详情">
+            <td>
+              ${nameHtml}
+              <div style="font-size:11px; color:var(--blue-light); margin-top:2px;">点击查看用量</div>
+            </td>
+            <td><code>${k.key_prefix}...</code></td>
+            <td><span class="badge ${k.status==='active'?'badge-success':'badge-danger'}">${k.status==='active'?'正常有效':'已撤销/停用'}</span></td>
+            <td style="font-family:var(--mono); color:var(--orange-light); font-weight:600;">${budget}</td>
+            <td style="font-family:var(--mono);">${rpm}</td>
+            <td style="font-family:var(--mono); font-size:12px; color:var(--text-2);">${new Date(k.created_at).toLocaleString()}</td>
+            <td onclick="event.stopPropagation();">
+              <button class="btn btn-secondary btn-sm" onclick="openKeyUsageModal('${k.id}')" style="margin-right:4px;">用量</button>
+              <button class="btn btn-secondary btn-sm" onclick="openEditKeyModal('${k.id}')" style="margin-right:4px;">配置</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddQuotaModal('${k.id}', '${escapeHtml(k.name)}')" style="margin-right:4px;">新增额度</button>
+              <button class="btn btn-warning btn-sm" onclick="openRefreshQuotaModal('${k.id}', '${escapeHtml(k.name)}')" style="margin-right:4px;">刷新额度</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteKey('${k.id}', '${escapeHtml(k.name)}')">删除</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // 密钥用量与额度管理 API
+    async function openKeyUsageModal(keyId) {
+      currentViewingKeyId = keyId;
+      openModal('modal-key-usage');
+      await reloadCurrentKeyUsage();
+    }
+
+    async function reloadCurrentKeyUsage() {
+      if (!currentViewingKeyId) return;
+      try {
+        const res = await fetch(`/api/admin/keys/${currentViewingKeyId}/usage`);
+        const data = await res.json();
+        const key = data.key;
+        const quota = data.quota || {};
+        const stats = data.stats || {};
+        const recent = data.recent_requests || [];
+
+        document.getElementById('usage-key-name-badge').innerText = key.name;
+        document.getElementById('usage-key-prefix').innerText = key.key_prefix + '...';
+        document.getElementById('usage-key-status').innerHTML = key.status === 'active' 
+          ? '<span class="badge badge-success">正常有效</span>' 
+          : '<span class="badge badge-danger">已撤销</span>';
+
+        const fullKey = key.full_key || (key.key_prefix ? key.key_prefix + '...' : '');
+        const fullKeyEl = document.getElementById('usage-full-key');
+        if (fullKeyEl) {
+          fullKeyEl.innerText = fullKey || '-';
+          fullKeyEl.dataset.key = fullKey || '';
+        }
+        const isOpencode = (key.name && (key.name.includes('opencode') || key.name.includes('opencode-free-apikey'))) || (fullKey && fullKey.startsWith('oc_sk_'));
+        const typeBadge = document.getElementById('usage-key-type-badge');
+        if (typeBadge) {
+          if (key.is_master) {
+            typeBadge.innerHTML = `<span class="badge" style="background:linear-gradient(135deg, rgba(234,179,8,0.2), rgba(245,158,11,0.25)); border:1px solid #f59e0b; color:#fbbf24; font-size:11px;">👑 大 API Key (Master · ${key.routing_strategy || 'balance-desc'})</span>`;
+          } else if (isOpencode) {
+            typeBadge.innerHTML = '<span class="badge" style="background:rgba(163,113,247,0.25); color:#d2a8ff; border:1px solid #a371f7; font-size:11px;">OpenCode Key (opencode-free-apikey)</span>';
+          } else {
+            typeBadge.innerHTML = '<span class="badge badge-info" style="font-size:11px;">BuddyPool Native Key</span>';
+          }
+        }
+        if (key.color) {
+          document.getElementById('usage-key-name-badge').style.color = key.color;
+        } else {
+          document.getElementById('usage-key-name-badge').style.color = '';
+        }
+
+        const consumed = stats.total_credits || quota.consumed_budget || 0;
+        const totalBudget = key.total_budget;
+        document.getElementById('usage-consumed-credits').innerText = consumed.toFixed(2);
+        document.getElementById('usage-total-budget').innerText = totalBudget !== null ? `${totalBudget} 积分` : '不限制';
+
+        let remaining = '无限制';
+        let pct = 0;
+        if (totalBudget !== null) {
+          const rem = Math.max(0, totalBudget - consumed);
+          remaining = rem.toFixed(2) + ' 积分';
+          pct = totalBudget > 0 ? Math.min(100, (consumed / totalBudget) * 100) : 0;
+        }
+        document.getElementById('usage-remaining-credits').innerText = remaining;
+        document.getElementById('usage-progress-bar').style.width = pct.toFixed(1) + '%';
+        document.getElementById('usage-budget-percent').innerText = totalBudget !== null ? `已消耗 ${pct.toFixed(1)}%` : '未限额';
+
+        document.getElementById('usage-total-requests').innerText = stats.total_requests || 0;
+        document.getElementById('usage-requests-split').innerText = `成功 ${stats.success_requests || 0} / 失败 ${stats.failed_requests || 0}`;
+        document.getElementById('usage-input-tokens').innerText = (stats.total_input_tokens || 0).toLocaleString();
+        document.getElementById('usage-output-tokens').innerText = (stats.total_output_tokens || 0).toLocaleString();
+        document.getElementById('usage-total-tokens').innerText = (stats.total_tokens || 0).toLocaleString();
+
+        const boundPools = quota.bound_pools && quota.bound_pools.length > 0 ? quota.bound_pools.join(', ') : '全额度池';
+        document.getElementById('usage-bound-pools').innerText = boundPools;
+        const whitelist = quota.model_whitelist && quota.model_whitelist.length > 0 ? quota.model_whitelist.join(', ') : '全模型可用';
+        document.getElementById('usage-model-whitelist').innerText = whitelist;
+        document.getElementById('usage-rpm').innerText = key.rpm_limit !== null ? key.rpm_limit : '不限';
+        document.getElementById('usage-tpm').innerText = key.tpm_limit !== null ? key.tpm_limit : '不限';
+
+        const tbody = document.getElementById('usage-recent-requests-body');
+        tbody.innerHTML = '';
+        if (recent.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-3); padding:16px;">暂无调用记录</td></tr>';
+        } else {
+          recent.forEach(r => {
+            const inT = r.input_tokens !== null ? r.input_tokens : '-';
+            const outT = r.output_tokens !== null ? r.output_tokens : '-';
+            const cred = r.upstream_credits_consumed !== null ? r.upstream_credits_consumed.toFixed(2) : '0.00';
+            const stBadge = r.status === 'success' ? 'badge-success' : 'badge-danger';
+            tbody.innerHTML += `
+              <tr>
+                <td style="font-family:var(--mono); font-size:11px; color:var(--text-2);">${new Date(r.start_time).toLocaleTimeString()}</td>
+                <td style="font-family:var(--mono); font-weight:600;">${r.requested_model}</td>
+                <td style="font-family:var(--mono); font-size:11.5px;">${inT} / ${outT}</td>
+                <td style="font-family:var(--mono); color:var(--orange-light); font-weight:600;">${cred}</td>
+                <td><span class="badge ${stBadge}">${r.status === 'success' ? '成功' : '失败'}</span></td>
+              </tr>
+            `;
+          });
+        }
+      } catch (err) {
+        showToast('获取用量明细失败: ' + err.message, 'error');
+      }
+    }
+
+    function copyFullKeyFromModal() {
+      const el = document.getElementById('usage-full-key');
+      const val = el ? (el.dataset.key || el.innerText) : '';
+      if (!val || val === '加载中...' || val === '-') {
+        showToast('暂无完整 API Key 可复制', 'warning');
+        return;
+      }
+      navigator.clipboard.writeText(val).then(() => {
+        showToast('完整 API Key 已复制到剪贴板！可直接粘贴使用', 'success');
+      }).catch(() => {
+        const temp = document.createElement('textarea');
+        temp.value = val;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('完整 API Key 已复制到剪贴板！可直接粘贴使用', 'success');
+      });
+    }
+
+    function openAddQuotaModal(keyId, keyName) {
+      document.getElementById('add-quota-key-id').value = keyId;
+      document.getElementById('add-quota-key-name').innerText = keyName || keyId;
+      document.getElementById('add-quota-amount').value = '100';
+      openModal('modal-add-quota');
+    }
+
+    function openAddQuotaFromUsage() {
+      if (!currentViewingKeyId) return;
+      const keyName = document.getElementById('usage-key-name-badge').innerText;
+      openAddQuotaModal(currentViewingKeyId, keyName);
+    }
+
+    function setAddQuotaPreset(val) {
+      document.getElementById('add-quota-amount').value = val;
+    }
+
+    async function submitAddQuota() {
+      const keyId = document.getElementById('add-quota-key-id').value;
+      const amount = parseFloat(document.getElementById('add-quota-amount').value);
+      if (isNaN(amount) || amount <= 0) {
+        showToast('请输入有效的新增额度数值', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/keys/${keyId}/quota`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action: 'add', amount: amount })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(`已成功为密钥追加 ${amount} 额度！`, 'success');
+          closeModal('modal-add-quota');
+          loadPools();
+          if (currentViewingKeyId === keyId) reloadCurrentKeyUsage();
+        } else {
+          showToast('追加额度失败: ' + (data.error || '未知错误'), 'error');
+        }
+      } catch (err) {
+        showToast('网络请求异常: ' + err.message, 'error');
+      }
+    }
+
+    function openRefreshQuotaModal(keyId, keyName) {
+      document.getElementById('refresh-quota-key-id').value = keyId;
+      document.getElementById('refresh-quota-key-name').innerText = keyName || keyId;
+      document.getElementById('refresh-quota-amount').value = '100';
+      openModal('modal-refresh-quota');
+    }
+
+    function openRefreshQuotaFromUsage() {
+      if (!currentViewingKeyId) return;
+      const keyName = document.getElementById('usage-key-name-badge').innerText;
+      openRefreshQuotaModal(currentViewingKeyId, keyName);
+    }
+
+    function setRefreshQuotaPreset(val) {
+      document.getElementById('refresh-quota-amount').value = val;
+    }
+
+    async function submitRefreshQuota() {
+      const keyId = document.getElementById('refresh-quota-key-id').value;
+      const amount = parseFloat(document.getElementById('refresh-quota-amount').value);
+      if (isNaN(amount)) {
+        showToast('请输入有效的目标额度数值', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/keys/${keyId}/quota`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action: 'refresh', amount: amount })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('密钥额度已刷新重置成功！', 'success');
+          closeModal('modal-refresh-quota');
+          loadPools();
+          if (currentViewingKeyId === keyId) reloadCurrentKeyUsage();
+        } else {
+          showToast('刷新额度失败: ' + (data.error || '未知错误'), 'error');
+        }
+      } catch (err) {
+        showToast('网络请求异常: ' + err.message, 'error');
+      }
+    }
+
+    // 打开创建池弹窗
+    function openCreatePoolModal() {
+      document.getElementById('pool-name').value = '';
+      document.getElementById('pool-strategy').value = 'priority';
+      document.getElementById('pool-quota-limit').value = '';
+
+      const container = document.getElementById('create-pool-accounts-list');
+      container.innerHTML = '';
+
+      if (allAccountsCache.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-3); font-size:12px; padding:8px;">暂无可纳管账号，请先在「账号管理」中接入账号</div>';
+      } else {
+        allAccountsCache.forEach(a => {
+          const bal = a.balance ? a.balance.remaining_credits.toFixed(1) : '0';
+          container.innerHTML += `
+            <label class="account-checkbox-item">
+              <input type="checkbox" name="create-pool-account-cb" value="${a.id}" checked>
+              <div style="flex:1;">
+                <strong>${a.name}</strong> 
+                <span style="font-size:11px; color:var(--text-3); font-family:var(--mono);">(${a.upstream_uid})</span>
+              </div>
+              <span class="badge badge-success">${bal} 积分</span>
+            </label>
+          `;
+        });
+      }
+
+      openModal('modal-create-pool');
+    }
+
+    // 提交创建池
+    async function submitCreatePool() {
+      const name = document.getElementById('pool-name').value.trim();
+      const strategy = document.getElementById('pool-strategy').value;
+      const quotaLimitVal = parseFloat(document.getElementById('pool-quota-limit').value);
+      
+      if (!name) {
+        showToast('请输入额度池名称', 'warning');
+        return;
+      }
+
+      const settings = {};
+      if (!isNaN(quotaLimitVal) && quotaLimitVal > 0) {
+        settings.total_quota = quotaLimitVal;
+      }
+
+      try {
+        const res = await fetch('/api/admin/pools', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({name, strategy, settings})
+        });
+        const createdPool = await res.json();
+
+        // 收集勾选的账号
+        const checkedBoxes = document.querySelectorAll('input[name="create-pool-account-cb"]:checked');
+        const poolAccs = [];
+        checkedBoxes.forEach(cb => {
+          poolAccs.push({
+            pool_id: createdPool.id,
+            account_id: cb.value,
+            priority: 0,
+            weight: 1,
+            max_concurrency: 5,
+            min_balance_threshold: 0
+          });
+        });
+
+        if (poolAccs.length > 0) {
+          await fetch(`/api/admin/pools/${createdPool.id}/accounts`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({accounts: poolAccs})
+          });
+        }
+
+        showToast('额度池创建成功', 'success');
+        closeModal('modal-create-pool');
+        selectedPoolID = createdPool.id;
+        loadPoolsAndKeys();
+      } catch (err) {
+        showToast('创建额度池失败', 'danger');
+      }
+    }
+
+    // 打开编辑池弹窗
+    function openEditPoolModal(poolId) {
+      const poolItem = allPoolsCache.find(p => p.pool.id === poolId);
+      if (!poolItem) return;
+
+      const p = poolItem.pool;
+      document.getElementById('edit-pool-id').value = p.id;
+      document.getElementById('edit-pool-name').value = p.name;
+      document.getElementById('edit-pool-strategy').value = p.strategy;
+
+      let quotaVal = '';
+      try {
+        const settings = typeof p.settings === 'string' ? JSON.parse(p.settings || '{}') : (p.settings || {});
+        if (settings.total_quota) quotaVal = settings.total_quota;
+      } catch(e) {}
+      document.getElementById('edit-pool-quota-limit').value = quotaVal;
+
+      // 渲染账号勾选
+      const existingAccountIDs = (poolItem.accounts || []).map(pa => pa.account_id);
+      const container = document.getElementById('edit-pool-accounts-list');
+      container.innerHTML = '';
+
+      if (allAccountsCache.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-3); font-size:12px; padding:8px;">暂无可纳管账号</div>';
+      } else {
+        allAccountsCache.forEach(a => {
+          const isChecked = existingAccountIDs.includes(a.id);
+          const bal = a.balance ? a.balance.remaining_credits.toFixed(1) : '0';
+          container.innerHTML += `
+            <label class="account-checkbox-item">
+              <input type="checkbox" name="edit-pool-account-cb" value="${a.id}" ${isChecked ? 'checked' : ''}>
+              <div style="flex:1;">
+                <strong>${a.name}</strong> 
+                <span style="font-size:11px; color:var(--text-3); font-family:var(--mono);">(${a.upstream_uid})</span>
+              </div>
+              <span class="badge badge-success">${bal} 积分</span>
+            </label>
+          `;
+        });
+      }
+
+      openModal('modal-edit-pool');
+    }
+
+    // 提交编辑池
+    async function submitEditPool() {
+      const poolId = document.getElementById('edit-pool-id').value;
+      const name = document.getElementById('edit-pool-name').value.trim();
+      const strategy = document.getElementById('edit-pool-strategy').value;
+      const quotaLimitVal = parseFloat(document.getElementById('edit-pool-quota-limit').value);
+
+      if (!name) {
+        showToast('额度池名称不能为空', 'warning');
+        return;
+      }
+
+      const settings = {};
+      if (!isNaN(quotaLimitVal) && quotaLimitVal > 0) {
+        settings.total_quota = quotaLimitVal;
+      }
+
+      try {
+        // 更新池属性
+        await fetch(`/api/admin/pools/${poolId}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({name, strategy, settings})
+        });
+
+        // 更新账号绑定
+        const checkedBoxes = document.querySelectorAll('input[name="edit-pool-account-cb"]:checked');
+        const poolAccs = [];
+        checkedBoxes.forEach(cb => {
+          poolAccs.push({
+            pool_id: poolId,
+            account_id: cb.value,
+            priority: 0,
+            weight: 1,
+            max_concurrency: 5,
+            min_balance_threshold: 0
+          });
+        });
+
+        await fetch(`/api/admin/pools/${poolId}/accounts`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({accounts: poolAccs})
+        });
+
+        showToast('额度池与纳管账号已更新', 'success');
+        closeModal('modal-edit-pool');
+        loadPoolsAndKeys();
+      } catch (err) {
+        showToast('更新额度池失败', 'danger');
+      }
+    }
+
+    async function deletePool(id) {
+      if (confirm('确定要删除该额度池吗？已绑定的 API Key 将解除池关联。')) {
+        await fetch(`/api/admin/pools/${id}`, {method: 'DELETE'});
+        showToast('额度池已删除', 'info');
+        loadPoolsAndKeys();
+      }
+    }
+
+    // 颜色与大 Key 辅助函数
+    function setKeyColor(hex, inputId, pickerId, nameInputId, previewId) {
+      document.getElementById(inputId).value = hex;
+      document.getElementById(pickerId).value = hex;
+      updateKeyNamePreview(nameInputId, inputId, previewId);
+    }
+
+    function updateKeyNamePreview(nameInputId, colorInputId, previewId) {
+      const nameVal = document.getElementById(nameInputId).value.trim() || '示例密钥名';
+      const colorVal = document.getElementById(colorInputId).value.trim();
+      const textEl = document.getElementById(previewId + '-text');
+      if (textEl) {
+        textEl.innerText = nameVal;
+        textEl.style.color = colorVal || 'var(--text)';
+      }
+    }
+
+    function toggleMasterKeyFields(checkboxId, fieldsId, containerId, selectedChildIDs = [], excludeKeyId = null) {
+      const cb = document.getElementById(checkboxId);
+      const fields = document.getElementById(fieldsId);
+      if (!cb || !fields) return;
+      if (cb.checked) {
+        fields.style.display = 'block';
+        populateChildKeysList(containerId, selectedChildIDs, excludeKeyId);
+      } else {
+        fields.style.display = 'none';
+      }
+    }
+
+    function populateChildKeysList(containerId, selectedChildIDs = [], excludeKeyId = null) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const eligible = (allKeysCache || []).filter(k => (!k.is_master) && (k.id !== excludeKeyId));
+      if (eligible.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-3); font-size:12px; padding:6px;">暂无可绑定的子 Key，请先创建普通 API Key</div>';
+        return;
+      }
+      container.innerHTML = eligible.map(k => {
+        const isChecked = selectedChildIDs.includes(k.id) ? 'checked' : '';
+        const budget = k.total_budget !== null ? `${k.total_budget} 积分` : '不限';
+        const colorStyle = k.color ? `color:${k.color};` : 'color:var(--text);';
+        return `
+          <label style="display:flex; align-items:center; gap:8px; padding:4px 6px; cursor:pointer; font-size:12.5px; border-bottom:1px solid rgba(255,255,255,0.04);">
+            <input type="checkbox" name="${containerId}-cb" value="${k.id}" ${isChecked} style="accent-color:#58a6ff;">
+            <span style="font-weight:600; ${colorStyle}">${escapeHtml(k.name)}</span>
+            <span style="font-size:11px; color:var(--text-3); font-family:var(--mono);">(${k.key_prefix}... · 预算: ${budget})</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    // 打开在选定额度池中创建 API Key 弹窗
+    function openCreateKeyModalForSelectedPool() {
+      if (!selectedPoolID) {
+        showToast('请先选择一个额度池', 'warning');
+        return;
+      }
+      const poolItem = allPoolsCache.find(p => p.pool.id === selectedPoolID);
+      if (!poolItem) return;
+
+      document.getElementById('modal-key-pool-name').innerText = poolItem.pool.name;
+      const routable = (poolItem.overview && poolItem.overview.routable_credits !== undefined) ? poolItem.overview.routable_credits.toFixed(2) : '0.00';
+      document.getElementById('modal-key-pool-available').innerText = routable;
+
+      document.getElementById('key-name').value = '';
+      document.getElementById('key-color').value = '';
+      document.getElementById('key-color-picker').value = '#58a6ff';
+      updateKeyNamePreview('key-name', 'key-color', 'key-name-preview');
+
+      const isMasterCb = document.getElementById('key-is-master');
+      isMasterCb.checked = false;
+      document.getElementById('master-key-fields-create').style.display = 'none';
+      document.getElementById('key-routing-strategy').value = 'balance-desc';
+
+      document.getElementById('key-budget').value = '';
+      document.getElementById('key-rpm').value = '';
+
+      openModal('modal-create-key');
+    }
+
+    // 提交创建 API Key (支持大 Key 分流与颜色)
+    async function submitCreateKeyForSelectedPool() {
+      if (!selectedPoolID) return;
+
+      const name = document.getElementById('key-name').value.trim();
+      const color = document.getElementById('key-color').value.trim();
+      const budget = parseFloat(document.getElementById('key-budget').value) || null;
+      const rpm = parseInt(document.getElementById('key-rpm').value) || null;
+      const isMaster = document.getElementById('key-is-master').checked;
+      const routingStrategy = document.getElementById('key-routing-strategy').value;
+
+      let childKeyIDs = [];
+      if (isMaster) {
+        const checkedBoxes = document.querySelectorAll('input[name="create-child-keys-container-cb"]:checked');
+        childKeyIDs = Array.from(checkedBoxes).map(cb => cb.value);
+        if (childKeyIDs.length === 0) {
+          if (!confirm('提示：该大 API Key 尚未勾选分配任何子 Key。在配置子 Key 前，通过此大 Key 发起的请求将无法路由。是否继续创建？')) {
+            return;
+          }
+        }
+      }
+
+      if (!name) {
+        showToast('请输入密钥备注名称', 'warning');
+        return;
+      }
+
+      // 额度受池影响提示
+      const poolItem = allPoolsCache.find(p => p.pool.id === selectedPoolID);
+      const routable = (poolItem && poolItem.overview && poolItem.overview.routable_credits) || 0;
+      if (budget !== null && budget > routable && routable > 0) {
+        if (!confirm(`提示：您输入的预算 (${budget}) 超过了当前额度池的可用分流积分 (${routable})。实际请求将严格受池实时余额约束。是否继续创建？`)) {
+          return;
+        }
+      }
+
+      try {
+        const res = await fetch('/api/admin/keys', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name,
+            total_budget: budget,
+            rpm_limit: rpm,
+            pool_ids: [selectedPoolID], // 明确绑定该额度池
+            is_master: isMaster,
+            child_key_ids: childKeyIDs,
+            routing_strategy: routingStrategy,
+            color: color
+          })
+        });
+        const data = await res.json();
+        closeModal('modal-create-key');
+
+        const keyBox = document.getElementById('revealed-key-box');
+        const keyInput = document.getElementById('revealed-key-input');
+        if (keyBox) keyBox.style.display = 'block';
+        if (keyInput) keyInput.value = data.plain_key || '';
+        showToast(isMaster ? '大 API Key (Master) 创建成功！已开启多子 Key 调度分流' : '网关 API 密钥生成成功！格式为 67 位 bp- 标准密钥', 'success');
+
+        // 重新拉取密钥
+        const keysRes = await fetch('/api/admin/keys');
+        allKeysCache = await keysRes.json();
+        renderSelectedPoolKeys();
+      } catch (err) {
+        showToast('创建 API 密钥失败', 'danger');
+      }
+    }
+
+    // 打开编辑 API 密钥 / 配置大 Key 弹窗
+    function openEditKeyModal(keyId) {
+      const key = (allKeysCache || []).find(k => k.id === keyId);
+      if (!key) return;
+
+      document.getElementById('edit-key-id').value = key.id;
+      document.getElementById('edit-key-name').value = key.name || '';
+      document.getElementById('edit-key-color').value = key.color || '';
+      document.getElementById('edit-key-color-picker').value = key.color || '#58a6ff';
+      updateKeyNamePreview('edit-key-name', 'edit-key-color', 'edit-key-name-preview');
+
+      const isMasterCb = document.getElementById('edit-key-is-master');
+      isMasterCb.checked = !!key.is_master;
+      document.getElementById('edit-key-routing-strategy').value = key.routing_strategy || 'balance-desc';
+
+      let childIDs = [];
+      try {
+        childIDs = JSON.parse(key.child_key_ids || '[]');
+      } catch(e) {}
+
+      toggleMasterKeyFields('edit-key-is-master', 'master-key-fields-edit', 'edit-child-keys-container', childIDs, key.id);
+
+      document.getElementById('edit-key-budget').value = key.total_budget !== null ? key.total_budget : '';
+      document.getElementById('edit-key-rpm').value = key.rpm_limit !== null ? key.rpm_limit : '';
+
+      openModal('modal-edit-key');
+    }
+
+    // 提交编辑 API 密钥配置
+    async function submitEditKey() {
+      const id = document.getElementById('edit-key-id').value;
+      if (!id) return;
+
+      const name = document.getElementById('edit-key-name').value.trim();
+      const color = document.getElementById('edit-key-color').value.trim();
+      const budgetVal = document.getElementById('edit-key-budget').value.trim();
+      const budget = budgetVal !== '' ? parseFloat(budgetVal) : null;
+      const rpmVal = document.getElementById('edit-key-rpm').value.trim();
+      const rpm = rpmVal !== '' ? parseInt(rpmVal) : null;
+      const isMaster = document.getElementById('edit-key-is-master').checked;
+      const routingStrategy = document.getElementById('edit-key-routing-strategy').value;
+
+      let childKeyIDs = [];
+      if (isMaster) {
+        const checkedBoxes = document.querySelectorAll('input[name="edit-child-keys-container-cb"]:checked');
+        childKeyIDs = Array.from(checkedBoxes).map(cb => cb.value);
+      }
+
+      if (!name) {
+        showToast('密钥备注名称不能为空', 'warning');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/keys/${id}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name,
+            total_budget: budget,
+            rpm_limit: rpm,
+            is_master: isMaster,
+            child_key_ids: childKeyIDs,
+            routing_strategy: routingStrategy,
+            color: color
+          })
+        });
+
+        if (res.ok) {
+          showToast('API 密钥与大 Key 配置保存成功！', 'success');
+          closeModal('modal-edit-key');
+          const keysRes = await fetch('/api/admin/keys');
+          allKeysCache = await keysRes.json();
+          renderSelectedPoolKeys();
+        } else {
+          const err = await res.json();
+          showToast(err.error || '保存失败', 'danger');
+        }
+      } catch(err) {
+        showToast('保存配置异常: ' + err.message, 'danger');
+      }
+    }
+
+    function copyRevealedKey() {
+      const input = document.getElementById('revealed-key-input');
+      if (!input || !input.value) return;
+      input.select();
+      navigator.clipboard.writeText(input.value).then(() => {
+        showToast('已成功复制完整 API Key 到剪贴板！', 'success');
+      }).catch(() => {
+        prompt('请复制以下 API Key：', input.value);
+      });
+    }
+
+    async function rotateKey(id) {
+      const res = await fetch(`/api/admin/keys/${id}/rotate`, {method: 'POST'});
+      const data = await res.json();
+      const keyBox = document.getElementById('revealed-key-box');
+      const keyInput = document.getElementById('revealed-key-input');
+      if (keyBox) keyBox.style.display = 'block';
+      if (keyInput) keyInput.value = data.new_key || '';
+      showToast('密钥已安全轮换', 'success');
+      loadPoolsAndKeys();
+    }
+
+    async function deleteKey(id, name) {
+      if (confirm(`确定要永久删除 API 密钥【${name || id}】吗？\n\n删除后该密钥将从数据库中彻底抹除，永久消失，不可恢复！使用此密钥的客户端将立即无法再发起任何请求。`)) {
+        try {
+          const res = await fetch(`/api/admin/keys/${id}`, {method: 'DELETE'});
+          if (res.ok) {
+            showToast('API 密钥已永久删除', 'success');
+            loadPoolsAndKeys();
+          } else {
+            const data = await res.json();
+            showToast('删除密钥失败: ' + (data.error || '未知错误'), 'error');
+          }
+        } catch (err) {
+          showToast('网络请求异常: ' + err.message, 'error');
+        }
+      }
+    }
+
+    // 4. 请求账本 API
+    async function loadLedgerRecords() {
+      try {
+        const res = await fetch('/api/admin/requests');
+        const data = await res.json();
+        const tbody = document.getElementById('ledger-list-body');
+        tbody.innerHTML = '';
+        const sourceMap = { reported: '上游如实上报', estimated: '本地估算', unknown: '未知' };
+        data.forEach(r => {
+          const inT = r.input_tokens !== null ? r.input_tokens : '-';
+          const outT = r.output_tokens !== null ? r.output_tokens : '-';
+          const cacheBadge = (r.cache_tokens !== null && r.cache_tokens !== undefined && r.cache_tokens > 0 && r.input_tokens > 0)
+            ? ` <span class="badge badge-success" style="font-size:10.5px; padding:1px 6px;">缓存 ${r.cache_tokens.toLocaleString()} (${((r.cache_tokens / r.input_tokens) * 100).toFixed(1)}%)</span>`
+            : '';
+          const cred = r.upstream_credits_consumed !== null ? r.upstream_credits_consumed.toFixed(2) : '-';
+          tbody.innerHTML += `
+            <tr>
+              <td><code>${r.request_id.slice(0,8)}...</code></td>
+              <td><strong>${r.requested_model}</strong></td>
+              <td><span class="badge ${r.status==='success'?'badge-success':'badge-danger'}">${r.status==='success'?'调用成功':'调用失败'}</span></td>
+              <td style="font-family:var(--mono);">${inT} / ${outT}${cacheBadge}</td>
+              <td style="font-family:var(--mono); color:var(--orange-light); font-weight:600;">${cred}</td>
+              <td><span class="badge badge-info">${sourceMap[r.usage_source] || r.usage_source}</span></td>
+              <td style="font-family:var(--mono); font-size:12px; color:var(--text-2);">${new Date(r.start_time).toLocaleTimeString()}</td>
+            </tr>
+          `;
+        });
+      } catch (err) {}
+    }
+
+    // 5. 签到与计划管理 API
+    async function loadAutoCheckinConfig() {
+      try {
+        const res = await fetch('/api/admin/checkin/auto-config');
+        const data = await res.json();
+        const toggle = document.getElementById('auto-checkin-toggle');
+        if (toggle) toggle.checked = !!data.enabled;
+      } catch (err) {}
+    }
+
+    async function toggleAutoCheckin(enabled) {
+      try {
+        const res = await fetch('/api/admin/checkin/auto-config', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ enabled: enabled })
+        });
+        if (enabled) {
+          showToast('已开启自动全账号签到：每次启动服务自动检查，每天 UTC+8 08:00 和 20:00 自动巡检', 'success');
+        } else {
+          showToast('已关闭自动全账号签到功能', 'info');
+        }
+      } catch (err) {
+        showToast('设置自动签到失败: ' + err.message, 'danger');
+      }
+    }
+
+    async function loadCheckinData() {
+      await Promise.all([loadAutoCheckinConfig(), loadCheckinAccounts(), loadCheckinHistory()]);
+    }
+
+    async function loadCheckinAccounts() {
+      try {
+        const res = await fetch('/api/admin/checkin/accounts');
+        const accounts = await res.json();
+        renderCheckinAccounts(accounts);
+      } catch (err) {
+        const container = document.getElementById('checkin-accounts-list');
+        if (container) {
+          container.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px; text-align:center;">拉取账号计划失败: ${err.message}</div>`;
+        }
+      }
+    }
+
+    function renderCheckinAccounts(accounts) {
+      const container = document.getElementById('checkin-accounts-list');
+      if (!container) return;
+      container.innerHTML = '';
+      if (!accounts || accounts.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-3); font-size:13px; padding:20px; text-align:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r);">暂无接入账号，请前往「账号管理」接入。</div>';
+        return;
+      }
+
+      const summaryBadge = document.getElementById('checkin-summary-badge');
+      if (summaryBadge) {
+        summaryBadge.innerText = `已纳管 ${accounts.length} 个账号`;
+      }
+
+      accounts.forEach((acc, idx) => {
+        const todayRec = acc.today_record;
+        let statusBadge = '<span class="badge badge-warning">今日未签</span>';
+        let rewardText = '-';
+        let execTime = acc.updated_at ? new Date(acc.updated_at).toLocaleString() : '未执行';
+        let feedback = '等待一键签到调度或自动定时执行';
+
+        if (acc.region === 'intl' || (acc.domain && acc.domain.includes('.ai'))) {
+          statusBadge = '<span class="badge badge-info" style="background:rgba(88,166,255,0.15); color:var(--blue-light);">国际版无活动</span>';
+          feedback = '官方暂未对国际版开放每日签到活动 (仅限国内版)';
+        }
+
+        if (todayRec) {
+          execTime = new Date(todayRec.executed_at).toLocaleString();
+          feedback = todayRec.error_message || '签到核验通过';
+          if (todayRec.status === 'success' || (todayRec.error_message && todayRec.error_message.includes('已签到'))) {
+            statusBadge = '<span class="badge badge-success">已签到</span>';
+            rewardText = todayRec.reward_amount ? `+${todayRec.reward_amount} 积分` : '+100 积分';
+          } else if (todayRec.status === 'skipped') {
+            statusBadge = '<span class="badge badge-info" style="background:rgba(88,166,255,0.15); color:var(--blue-light);">国际版无活动</span>';
+          } else if (todayRec.status === 'failed') {
+            statusBadge = '<span class="badge badge-danger">执行失败</span>';
+          }
+        }
+
+        // 默认显示备注名！若有备注名 notes 则显示 notes，否则显示 name
+        const displayName = acc.notes && acc.notes.trim() ? acc.notes.trim() : (acc.name || `账号-${acc.id.slice(0,8)}`);
+        const subName = acc.name && acc.name !== displayName ? acc.name : `UID: ${acc.upstream_uid || acc.id.slice(0,8)}`;
+        const versionBadge = acc.version_label === '国际版' 
+          ? '<span class="purple-text-shimmer" style="font-size:11.5px; font-weight:600;">🌐 国际版 · workbuddy.ai</span>'
+          : '<span class="orange-text-shimmer" style="font-size:11.5px; font-weight:600;">🇨🇳 国内版 · workbuddy.cn</span>';
+
+        const balText = acc.balance ? `${acc.balance.remaining_credits.toFixed(1)} / ${acc.balance.total_credits.toFixed(1)} 积分` : '可用';
+        const cardId = `checkin-card-detail-${idx}`;
+
+        container.innerHTML += `
+          <div class="card" style="margin-bottom:0; cursor:pointer; transition:all 0.15s; border-color:var(--line);" onclick="toggleCheckinDetail('${cardId}')" title="点击查看/折叠账号完整签到详情">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px; min-width:240px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:var(--surface-3); display:flex; align-items:center; justify-content:center; color:var(--blue-light); font-weight:bold; font-size:14px;">
+                  ${idx + 1}
+                </div>
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:14.5px; font-weight:700; color:var(--text);">${escapeHtml(displayName)}</span>
+                    ${versionBadge}
+                  </div>
+                  <div style="font-size:12px; color:var(--text-3); font-family:var(--mono); margin-top:2px;">
+                    ${escapeHtml(subName)}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <div style="text-align:right;">
+                  <div style="font-size:11px; color:var(--text-3);">今日签到状态</div>
+                  <div style="margin-top:2px;">${statusBadge}</div>
+                </div>
+
+                <div style="text-align:right; min-width:110px;">
+                  <div style="font-size:11px; color:var(--text-3);">奖励额度</div>
+                  <div style="font-size:13px; font-weight:700; color:var(--green-light); font-family:var(--mono); margin-top:2px;">${rewardText}</div>
+                </div>
+
+                <div style="text-align:right; min-width:160px;">
+                  <div style="font-size:11px; color:var(--text-3);">最新执行时间</div>
+                  <div style="font-size:12px; color:var(--text-2); font-family:var(--mono); margin-top:2px;" id="exec-time-val-${acc.id}">${execTime}</div>
+                </div>
+
+                <div style="display:flex; gap:6px; align-items:center;" onclick="event.stopPropagation();">
+                  ${acc.region !== 'intl' ? `<button class="btn btn-secondary btn-sm" onclick="triggerSingleCheckin('${acc.id}', event)">签到</button>` : ''}
+                  <button class="btn btn-secondary btn-sm" onclick="toggleCheckinDetail('${cardId}', event)">详情 ▾</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 可折叠展开的账号详情区域 -->
+            <div id="${cardId}" style="display:none; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); font-size:12.5px; color:var(--text-2);">
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                <div>
+                  <span style="color:var(--text-3);">账号 ID：</span><code>${acc.id}</code>
+                </div>
+                <div>
+                  <span style="color:var(--text-3);">上游 UID：</span><code style="font-family:var(--mono);">${acc.upstream_uid || '-'}</code>
+                </div>
+                <div>
+                  <span style="color:var(--text-3);">账号备注：</span><b style="color:var(--text);">${escapeHtml(acc.notes || acc.name)}</b>
+                </div>
+                <div>
+                  <span style="color:var(--text-3);">渠道域名：</span><code>${acc.domain}</code>
+                </div>
+                <div>
+                  <span style="color:var(--text-3);">账户额度：</span><span style="font-family:var(--mono); color:var(--orange-light); font-weight:600;">${balText}</span>
+                </div>
+                <div>
+                  <span style="color:var(--text-3);">业务日期：</span><span style="font-family:var(--mono);">${acc.business_date}</span>
+                </div>
+              </div>
+              <div style="margin-top:10px; background:var(--surface-2); padding:10px 14px; border-radius:var(--r-sm); font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span><b>最新核验反馈：</b>${escapeHtml(feedback)}</span>
+                <span style="color:var(--text-3); font-family:var(--mono);">执行时间戳: ${execTime}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function toggleCheckinDetail(cardId, event) {
+      if (event) event.stopPropagation();
+      const el = document.getElementById(cardId);
+      if (!el) return;
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function triggerSingleCheckin(accountId, event) {
+      if (event) event.stopPropagation();
+      showToast('正在向官方核验并执行签到...', 'info');
+      try {
+        const res = await fetch(`/api/admin/checkin/${accountId}/run`, {method: 'POST'});
+        const outcome = await res.json();
+        const accName = outcome.account_notes || outcome.account_name || '账号';
+        if (outcome.status === 'success') {
+          showToast(`【${accName}】${outcome.message}`, 'success');
+        } else if (outcome.status === 'already_done') {
+          showToast(`【${accName}】${outcome.message}`, 'info');
+        } else {
+          showToast(`【${accName}】反馈：${outcome.message}`, 'warning');
+        }
+        await loadCheckinData();
+        await loadOverview();
+        await loadAccounts();
+      } catch (err) {
+        showToast('签到异常: ' + err.message, 'error');
+      }
+    }
+
+    function toggleCheckinHistoryTable() {
+      const container = document.getElementById('checkin-history-container');
+      const toggleBtn = document.getElementById('btn-toggle-checkin-history');
+      if (!container || !toggleBtn) return;
+      if (container.style.display === 'none') {
+        container.style.display = 'block';
+        toggleBtn.innerHTML = '<span id="checkin-history-toggle-text">收起</span> ▲';
+      } else {
+        container.style.display = 'none';
+        toggleBtn.innerHTML = '<span id="checkin-history-toggle-text">展开</span> ▼';
+      }
+    }
+
+    async function loadCheckinHistory() {
+      try {
+        const res = await fetch('/api/admin/checkin/history');
+        const data = await res.json();
+        const tbody = document.getElementById('checkin-list-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-3); padding:24px;">暂无签到历史记录</td></tr>';
+          return;
+        }
+        const checkinStatusMap = { success: '签到成功', already_done: '今日已签', failed: '执行失败', skipped: '跳过(无活动)' };
+        data.forEach(c => {
+          const displayRemark = c.account_notes && c.account_notes.trim() ? c.account_notes.trim() : (c.account_name || `账号-${c.account_id.slice(0,8)}`);
+          const statusBadge = c.status === 'success' ? 'badge-success' : (c.status === 'skipped' ? 'badge-info' : 'badge-danger');
+          tbody.innerHTML += `
+            <tr>
+              <td>
+                <div style="font-weight:600; color:var(--text);">${escapeHtml(displayRemark)}</div>
+                <div style="font-size:11px; color:var(--text-3); font-family:var(--mono);">${c.account_id.slice(0,8)}...</div>
+              </td>
+              <td style="font-family:var(--mono);">${c.business_date}</td>
+              <td><span class="badge ${statusBadge}">${checkinStatusMap[c.status] || c.status}</span></td>
+              <td style="font-family:var(--mono); color:var(--green-light); font-weight:600;">${c.reward_amount !== null && c.reward_amount !== undefined ? '+' + c.reward_amount : '-'}</td>
+              <td style="max-width:320px; font-size:12.5px;">${escapeHtml(c.error_message || '签到成功领取')}</td>
+              <td style="font-family:var(--mono); font-size:12px; color:var(--text-2);">${new Date(c.executed_at).toLocaleString()}</td>
+            </tr>
+          `;
+        });
+      } catch (err) {}
+    }
+
+    async function triggerBatchCheckin() {
+      const btn = document.getElementById('btn-batch-checkin');
+      if (btn) btn.disabled = true;
+      showToast('正在向官方核验并执行全账号批量签到...', 'info');
+      try {
+        const res = await fetch('/api/admin/checkin/batch', {method: 'POST'});
+        const outcomes = await res.json();
+        let successCount = 0;
+        let alreadyCount = 0;
+        let failCount = 0;
+        let skipCount = 0;
+        outcomes.forEach(o => {
+          if (o.status === 'success') successCount++;
+          else if (o.status === 'already_done') alreadyCount++;
+          else if (o.status === 'unsupported' || o.status === 'skipped') skipCount++;
+          else failCount++;
+        });
+        showToast(`批量签到核验完毕：${successCount} 个新签到成功，${alreadyCount} 个已签到，${skipCount} 个跳过(国际版/无活动)，${failCount} 个失败`, 'success');
+        await loadCheckinData();
+        await loadOverview();
+        await loadAccounts();
+      } catch (err) {
+        showToast('批量签到异常: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // 6. 公告与更新 API
+    async function loadAnnouncements() {
+      try {
+        const res = await fetch('/api/admin/announcements');
+        const data = await res.json();
+        const container = document.getElementById('announcements-cards-container');
+        container.innerHTML = '';
+        const annMap = { official: '官方公告', activity: '活动规则', model_change: '模型变动', client_update: '客户端更新' };
+        data.announcements.forEach(a => {
+          container.innerHTML += `
+            <div class="card" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div style="font-size:15px; font-weight:700; color:var(--text);">${a.title}</div>
+                <span class="badge badge-info">${annMap[a.ann_type] || a.ann_type}</span>
+              </div>
+              <div style="color:var(--text-2); font-size:13px; line-height:1.5; margin-bottom:10px;">${a.summary}</div>
+              <div style="font-size:11.5px; color:var(--text-3); font-family:var(--mono);">来源: ${a.source} | 发现时间: ${new Date(a.discovered_at).toLocaleString()}</div>
+            </div>
+          `;
+        });
+      } catch (err) {}
+    }
+
+    async function triggerMonitorCheck() {
+      showToast('正在发起官网更新探测...', 'info');
+      const res = await fetch('/api/admin/announcements/check', {method: 'POST'});
+      const data = await res.json();
+      showToast(`官网更新探测完成，发现新条目: ${data.new_items_found}`, 'success');
+      loadAnnouncements();
+    }
+
+    // 初始加载
+    loadOverview();
+  </script>
+</body>
+</html>
